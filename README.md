@@ -3,6 +3,14 @@
 Processing and plotting of Maestro / GammaVision `.Spe` gamma-spectrum files,
 built on Python and gnuplot.
 
+![plotSPE main window: Eu-152 calibration spectrum, energy axis, log scale](docs/images/screenshot-main.png)
+
+*Eu-152 calibration spectrum (1800 s) in the live preview. With "Find peaks" the
+peaks become ROIs and the ROI analysis lists gross, background, net, uncertainty
+and centroid for each:*
+
+![ROI analysis after peak search](docs/images/screenshot-rois.png)
+
 plotSPE is best used as a standalone **executable** for comfortable plotting and
 processing of ASCII spectra in `.spe` format, but it also runs fine as a Python 3
 script. The executable bundles **Python (with all required modules)** and, on
