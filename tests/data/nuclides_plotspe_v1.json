@@ -1,0 +1,930 @@
+{
+ "format": "plotspe-nuclides-v1",
+ "description": "Gamma lines of common calibration/check sources. Only gamma emissions with intensity >= 0.5 % per decay of the listed nuclide are included (LARA type 'g'; X-rays excluded). Intensities are per decay of the listed nuclide itself, NOT per decay of the chain parent (e.g. Tl-208 is fed in only ~35.9 % of Th-232-chain decays; that branching is not folded in).",
+ "source": "Decay Data Evaluation Project (DDEP) recommended data, retrieved from the LNHB Lara library, http://www.lnhb.fr/Laraweb/ (files http://www.lnhb.fr/Laraweb/Results/<Nuclide>.lara.txt), 2026-07-03",
+ "intensity_cut_pct": 0.5,
+ "nuclides": {
+  "Am-241": {
+   "half_life": {
+    "value": 432.6,
+    "unit": "a",
+    "sigma": 0.6
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (KRI - 2009), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 26.3446,
+     "energy_sigma_kev": 0.0002,
+     "intensity_pct": 2.31,
+     "intensity_sigma_pct": 0.08
+    },
+    {
+     "energy_kev": 59.5409,
+     "energy_sigma_kev": 0.0001,
+     "intensity_pct": 35.92,
+     "intensity_sigma_pct": 0.17
+    }
+   ]
+  },
+  "Cd-109": {
+   "half_life": {
+    "value": 461.9,
+    "unit": "d",
+    "sigma": 0.4
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB, PTB - 2014), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 88.0336,
+     "energy_sigma_kev": 0.001,
+     "intensity_pct": 3.66,
+     "intensity_sigma_pct": 0.05
+    }
+   ]
+  },
+  "Co-57": {
+   "half_life": {
+    "value": 271.81,
+    "unit": "d",
+    "sigma": 0.04
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (KRI - 2014), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 14.41295,
+     "energy_sigma_kev": 0.00031,
+     "intensity_pct": 9.18,
+     "intensity_sigma_pct": 0.12
+    },
+    {
+     "energy_kev": 122.06065,
+     "energy_sigma_kev": 0.00012,
+     "intensity_pct": 85.49,
+     "intensity_sigma_pct": 0.14
+    },
+    {
+     "energy_kev": 136.47356,
+     "energy_sigma_kev": 0.00029,
+     "intensity_pct": 10.71,
+     "intensity_sigma_pct": 0.15
+    }
+   ]
+  },
+  "Ba-133": {
+   "half_life": {
+    "value": 10.539,
+    "unit": "a",
+    "sigma": 0.006
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (KRI - 2015), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 53.1622,
+     "energy_sigma_kev": 0.0018,
+     "intensity_pct": 2.14,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 79.6142,
+     "energy_sigma_kev": 0.0019,
+     "intensity_pct": 2.63,
+     "intensity_sigma_pct": 0.19
+    },
+    {
+     "energy_kev": 80.9979,
+     "energy_sigma_kev": 0.0011,
+     "intensity_pct": 33.31,
+     "intensity_sigma_pct": 0.3
+    },
+    {
+     "energy_kev": 160.6121,
+     "energy_sigma_kev": 0.0016,
+     "intensity_pct": 0.638,
+     "intensity_sigma_pct": 0.006
+    },
+    {
+     "energy_kev": 276.3989,
+     "energy_sigma_kev": 0.0012,
+     "intensity_pct": 7.13,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 302.8508,
+     "energy_sigma_kev": 0.0005,
+     "intensity_pct": 18.31,
+     "intensity_sigma_pct": 0.11
+    },
+    {
+     "energy_kev": 356.0129,
+     "energy_sigma_kev": 0.0007,
+     "intensity_pct": 62.05,
+     "intensity_sigma_pct": 0.19
+    },
+    {
+     "energy_kev": 383.8485,
+     "energy_sigma_kev": 0.0012,
+     "intensity_pct": 8.94,
+     "intensity_sigma_pct": 0.06
+    }
+   ]
+  },
+  "Cs-137": {
+   "half_life": {
+    "value": 30.018,
+    "unit": "a",
+    "sigma": 0.022
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB - 2023), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 661.6553,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 85.01,
+     "intensity_sigma_pct": 0.2
+    }
+   ]
+  },
+  "Mn-54": {
+   "half_life": {
+    "value": 312.19,
+    "unit": "d",
+    "sigma": 0.03
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (KRI - 2014), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 834.848,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 99.9752,
+     "intensity_sigma_pct": 0.0005
+    }
+   ]
+  },
+  "Y-88": {
+   "half_life": {
+    "value": 106.63,
+    "unit": "d",
+    "sigma": 0.05
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (KRI - 2015), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 898.042,
+     "energy_sigma_kev": 0.011,
+     "intensity_pct": 93.7,
+     "intensity_sigma_pct": 0.3
+    },
+    {
+     "energy_kev": 1836.07,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 99.346,
+     "intensity_sigma_pct": 0.025
+    },
+    {
+     "energy_kev": 2734.092,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 0.608,
+     "intensity_sigma_pct": 0.025
+    }
+   ]
+  },
+  "Zn-65": {
+   "half_life": {
+    "value": 244.01,
+    "unit": "d",
+    "sigma": 0.09
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB, INEEL - 2005), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 1115.539,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 50.22,
+     "intensity_sigma_pct": 0.11
+    }
+   ]
+  },
+  "Co-60": {
+   "half_life": {
+    "value": 5.2711,
+    "unit": "a",
+    "sigma": 0.0008
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (INEEL - 2006), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 1173.228,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 99.85,
+     "intensity_sigma_pct": 0.03
+    },
+    {
+     "energy_kev": 1332.492,
+     "energy_sigma_kev": 0.004,
+     "intensity_pct": 99.9826,
+     "intensity_sigma_pct": 0.0006
+    }
+   ]
+  },
+  "Na-22": {
+   "half_life": {
+    "value": 2.6029,
+    "unit": "a",
+    "sigma": 0.0008
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (CIEMAT - 2009), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 1274.537,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 99.94,
+     "intensity_sigma_pct": 0.13
+    }
+   ]
+  },
+  "Eu-152": {
+   "half_life": {
+    "value": 13.522,
+    "unit": "a",
+    "sigma": 0.016
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (USP, LBNL - 2004), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 121.7817,
+     "energy_sigma_kev": 0.0003,
+     "intensity_pct": 28.41,
+     "intensity_sigma_pct": 0.13
+    },
+    {
+     "energy_kev": 244.6974,
+     "energy_sigma_kev": 0.0008,
+     "intensity_pct": 7.55,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 344.2785,
+     "energy_sigma_kev": 0.0012,
+     "intensity_pct": 26.59,
+     "intensity_sigma_pct": 0.12
+    },
+    {
+     "energy_kev": 367.7891,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 0.862,
+     "intensity_sigma_pct": 0.005
+    },
+    {
+     "energy_kev": 411.1165,
+     "energy_sigma_kev": 0.0012,
+     "intensity_pct": 2.238,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 443.965,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 2.8,
+     "intensity_sigma_pct": 0.02
+    },
+    {
+     "energy_kev": 688.67,
+     "energy_sigma_kev": 0.005,
+     "intensity_pct": 0.841,
+     "intensity_sigma_pct": 0.006
+    },
+    {
+     "energy_kev": 778.9045,
+     "energy_sigma_kev": 0.0024,
+     "intensity_pct": 12.97,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 867.38,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 4.243,
+     "intensity_sigma_pct": 0.023
+    },
+    {
+     "energy_kev": 964.079,
+     "energy_sigma_kev": 0.018,
+     "intensity_pct": 14.5,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 1005.272,
+     "energy_sigma_kev": 0.017,
+     "intensity_pct": 0.665,
+     "intensity_sigma_pct": 0.023
+    },
+    {
+     "energy_kev": 1085.837,
+     "energy_sigma_kev": 0.01,
+     "intensity_pct": 10.13,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 1089.737,
+     "energy_sigma_kev": 0.005,
+     "intensity_pct": 1.73,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 1112.076,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 13.41,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 1212.948,
+     "energy_sigma_kev": 0.011,
+     "intensity_pct": 1.416,
+     "intensity_sigma_pct": 0.009
+    },
+    {
+     "energy_kev": 1299.142,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 1.633,
+     "intensity_sigma_pct": 0.009
+    },
+    {
+     "energy_kev": 1408.013,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 20.85,
+     "intensity_sigma_pct": 0.08
+    }
+   ]
+  },
+  "K-40": {
+   "half_life": {
+    "value": 1250400000.0,
+    "unit": "a",
+    "sigma": 3000000.0
+   },
+   "chain": null,
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB, INEEL - 2009), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 1460.822,
+     "energy_sigma_kev": 0.006,
+     "intensity_pct": 10.55,
+     "intensity_sigma_pct": 0.11
+    }
+   ]
+  },
+  "Ra-226": {
+   "half_life": {
+    "value": 1600.0,
+    "unit": "a",
+    "sigma": 7.0
+   },
+   "chain": "Ra-226",
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB - 2006), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 186.211,
+     "energy_sigma_kev": 0.013,
+     "intensity_pct": 3.555,
+     "intensity_sigma_pct": 0.019
+    }
+   ]
+  },
+  "Pb-214": {
+   "half_life": {
+    "value": 26.916,
+    "unit": "min",
+    "sigma": 0.044
+   },
+   "chain": "Ra-226",
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB - 2007), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 53.2275,
+     "energy_sigma_kev": 0.0021,
+     "intensity_pct": 1.06,
+     "intensity_sigma_pct": 0.007
+    },
+    {
+     "energy_kev": 241.997,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 7.268,
+     "intensity_sigma_pct": 0.022
+    },
+    {
+     "energy_kev": 258.87,
+     "energy_sigma_kev": 0.03,
+     "intensity_pct": 0.5318,
+     "intensity_sigma_pct": 0.0036
+    },
+    {
+     "energy_kev": 295.224,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 18.414,
+     "intensity_sigma_pct": 0.036
+    },
+    {
+     "energy_kev": 351.932,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 35.6,
+     "intensity_sigma_pct": 0.07
+    },
+    {
+     "energy_kev": 785.96,
+     "energy_sigma_kev": 0.09,
+     "intensity_pct": 1.064,
+     "intensity_sigma_pct": 0.013
+    },
+    {
+     "energy_kev": 839.04,
+     "energy_sigma_kev": 0.09,
+     "intensity_pct": 0.587,
+     "intensity_sigma_pct": 0.008
+    }
+   ]
+  },
+  "Bi-214": {
+   "half_life": {
+    "value": 19.8,
+    "unit": "min",
+    "sigma": 0.1
+   },
+   "chain": "Ra-226",
+   "source": "DDEP recommended data via LNHB Lara (CEA/LNE-LNHB - 2007), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 609.312,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 45.49,
+     "intensity_sigma_pct": 0.19
+    },
+    {
+     "energy_kev": 665.453,
+     "energy_sigma_kev": 0.022,
+     "intensity_pct": 1.53,
+     "intensity_sigma_pct": 0.007
+    },
+    {
+     "energy_kev": 768.356,
+     "energy_sigma_kev": 0.01,
+     "intensity_pct": 4.892,
+     "intensity_sigma_pct": 0.016
+    },
+    {
+     "energy_kev": 806.174,
+     "energy_sigma_kev": 0.018,
+     "intensity_pct": 1.262,
+     "intensity_sigma_pct": 0.006
+    },
+    {
+     "energy_kev": 934.061,
+     "energy_sigma_kev": 0.012,
+     "intensity_pct": 3.1,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 1120.287,
+     "energy_sigma_kev": 0.01,
+     "intensity_pct": 14.91,
+     "intensity_sigma_pct": 0.03
+    },
+    {
+     "energy_kev": 1155.19,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 1.635,
+     "intensity_sigma_pct": 0.007
+    },
+    {
+     "energy_kev": 1238.111,
+     "energy_sigma_kev": 0.012,
+     "intensity_pct": 5.831,
+     "intensity_sigma_pct": 0.014
+    },
+    {
+     "energy_kev": 1280.96,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 1.435,
+     "intensity_sigma_pct": 0.006
+    },
+    {
+     "energy_kev": 1377.669,
+     "energy_sigma_kev": 0.012,
+     "intensity_pct": 3.968,
+     "intensity_sigma_pct": 0.011
+    },
+    {
+     "energy_kev": 1385.31,
+     "energy_sigma_kev": 0.03,
+     "intensity_pct": 0.795,
+     "intensity_sigma_pct": 0.005
+    },
+    {
+     "energy_kev": 1401.5,
+     "energy_sigma_kev": 0.04,
+     "intensity_pct": 1.33,
+     "intensity_sigma_pct": 0.007
+    },
+    {
+     "energy_kev": 1407.98,
+     "energy_sigma_kev": 0.04,
+     "intensity_pct": 2.389,
+     "intensity_sigma_pct": 0.008
+    },
+    {
+     "energy_kev": 1509.228,
+     "energy_sigma_kev": 0.015,
+     "intensity_pct": 2.128,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 1583.22,
+     "energy_sigma_kev": 0.04,
+     "intensity_pct": 0.707,
+     "intensity_sigma_pct": 0.005
+    },
+    {
+     "energy_kev": 1661.28,
+     "energy_sigma_kev": 0.06,
+     "intensity_pct": 1.048,
+     "intensity_sigma_pct": 0.009
+    },
+    {
+     "energy_kev": 1729.595,
+     "energy_sigma_kev": 0.015,
+     "intensity_pct": 2.844,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 1764.494,
+     "energy_sigma_kev": 0.014,
+     "intensity_pct": 15.31,
+     "intensity_sigma_pct": 0.05
+    },
+    {
+     "energy_kev": 1847.42,
+     "energy_sigma_kev": 0.025,
+     "intensity_pct": 2.025,
+     "intensity_sigma_pct": 0.012
+    },
+    {
+     "energy_kev": 2118.55,
+     "energy_sigma_kev": 0.03,
+     "intensity_pct": 1.158,
+     "intensity_sigma_pct": 0.005
+    },
+    {
+     "energy_kev": 2204.21,
+     "energy_sigma_kev": 0.04,
+     "intensity_pct": 4.913,
+     "intensity_sigma_pct": 0.023
+    },
+    {
+     "energy_kev": 2447.86,
+     "energy_sigma_kev": 0.1,
+     "intensity_pct": 1.548,
+     "intensity_sigma_pct": 0.007
+    }
+   ]
+  },
+  "Ac-228": {
+   "half_life": {
+    "value": 6.15,
+    "unit": "h",
+    "sigma": 0.03
+   },
+   "chain": "Th-232",
+   "source": "DDEP recommended data via LNHB Lara (NPL - 2009), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 99.505,
+     "energy_sigma_kev": 0.012,
+     "intensity_pct": 1.26,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 129.065,
+     "energy_sigma_kev": 0.003,
+     "intensity_pct": 2.5,
+     "intensity_sigma_pct": 0.07
+    },
+    {
+     "energy_kev": 153.967,
+     "energy_sigma_kev": 0.011,
+     "intensity_pct": 0.754,
+     "intensity_sigma_pct": 0.023
+    },
+    {
+     "energy_kev": 209.248,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 3.97,
+     "intensity_sigma_pct": 0.13
+    },
+    {
+     "energy_kev": 270.245,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 3.55,
+     "intensity_sigma_pct": 0.1
+    },
+    {
+     "energy_kev": 328.004,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 3.04,
+     "intensity_sigma_pct": 0.11
+    },
+    {
+     "energy_kev": 338.32,
+     "energy_sigma_kev": 0.005,
+     "intensity_pct": 11.4,
+     "intensity_sigma_pct": 0.4
+    },
+    {
+     "energy_kev": 409.46,
+     "energy_sigma_kev": 0.013,
+     "intensity_pct": 2.02,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 463.002,
+     "energy_sigma_kev": 0.006,
+     "intensity_pct": 4.45,
+     "intensity_sigma_pct": 0.24
+    },
+    {
+     "energy_kev": 508.955,
+     "energy_sigma_kev": 0.013,
+     "intensity_pct": 0.51,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 562.496,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 0.89,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 726.88,
+     "energy_sigma_kev": 0.1,
+     "intensity_pct": 0.68,
+     "intensity_sigma_pct": 0.08
+    },
+    {
+     "energy_kev": 755.313,
+     "energy_sigma_kev": 0.009,
+     "intensity_pct": 1.03,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 772.291,
+     "energy_sigma_kev": 0.007,
+     "intensity_pct": 1.52,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 782.14,
+     "energy_sigma_kev": 0.006,
+     "intensity_pct": 0.5,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 794.942,
+     "energy_sigma_kev": 0.014,
+     "intensity_pct": 4.31,
+     "intensity_sigma_pct": 0.14
+    },
+    {
+     "energy_kev": 830.481,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 0.61,
+     "intensity_sigma_pct": 0.06
+    },
+    {
+     "energy_kev": 835.704,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 1.7,
+     "intensity_sigma_pct": 0.07
+    },
+    {
+     "energy_kev": 840.372,
+     "energy_sigma_kev": 0.009,
+     "intensity_pct": 0.97,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 904.2,
+     "energy_sigma_kev": 0.05,
+     "intensity_pct": 0.78,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 911.196,
+     "energy_sigma_kev": 0.006,
+     "intensity_pct": 26.2,
+     "intensity_sigma_pct": 0.8
+    },
+    {
+     "energy_kev": 964.786,
+     "energy_sigma_kev": 0.008,
+     "intensity_pct": 4.99,
+     "intensity_sigma_pct": 0.17
+    },
+    {
+     "energy_kev": 968.96,
+     "energy_sigma_kev": 0.009,
+     "intensity_pct": 15.9,
+     "intensity_sigma_pct": 0.5
+    },
+    {
+     "energy_kev": 1247.1,
+     "energy_sigma_kev": 0.05,
+     "intensity_pct": 0.524,
+     "intensity_sigma_pct": 0.024
+    },
+    {
+     "energy_kev": 1459.131,
+     "energy_sigma_kev": 0.022,
+     "intensity_pct": 0.87,
+     "intensity_sigma_pct": 0.05
+    },
+    {
+     "energy_kev": 1495.904,
+     "energy_sigma_kev": 0.016,
+     "intensity_pct": 0.92,
+     "intensity_sigma_pct": 0.03
+    },
+    {
+     "energy_kev": 1501.59,
+     "energy_sigma_kev": 0.05,
+     "intensity_pct": 0.513,
+     "intensity_sigma_pct": 0.017
+    },
+    {
+     "energy_kev": 1580.531,
+     "energy_sigma_kev": 0.025,
+     "intensity_pct": 0.62,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 1588.2,
+     "energy_sigma_kev": 0.025,
+     "intensity_pct": 3.06,
+     "intensity_sigma_pct": 0.12
+    },
+    {
+     "energy_kev": 1630.618,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 1.52,
+     "intensity_sigma_pct": 0.06
+    }
+   ]
+  },
+  "Pb-212": {
+   "half_life": {
+    "value": 10.64,
+    "unit": "h",
+    "sigma": 0.01
+   },
+   "chain": "Th-232",
+   "source": "DDEP recommended data via LNHB Lara (Surrey Univ. - 2010), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 115.183,
+     "energy_sigma_kev": 0.005,
+     "intensity_pct": 0.624,
+     "intensity_sigma_pct": 0.023
+    },
+    {
+     "energy_kev": 238.632,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 43.6,
+     "intensity_sigma_pct": 0.5
+    },
+    {
+     "energy_kev": 300.089,
+     "energy_sigma_kev": 0.012,
+     "intensity_pct": 3.18,
+     "intensity_sigma_pct": 0.14
+    }
+   ]
+  },
+  "Bi-212": {
+   "half_life": {
+    "value": 60.54,
+    "unit": "min",
+    "sigma": 0.06
+   },
+   "chain": "Th-232",
+   "source": "DDEP recommended data via LNHB Lara (Surrey Univ. - 2010), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 39.858,
+     "energy_sigma_kev": 0.004,
+     "intensity_pct": 1.07,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 727.33,
+     "energy_sigma_kev": 0.009,
+     "intensity_pct": 6.65,
+     "intensity_sigma_pct": 0.04
+    },
+    {
+     "energy_kev": 785.37,
+     "energy_sigma_kev": 0.09,
+     "intensity_pct": 1.11,
+     "intensity_sigma_pct": 0.01
+    },
+    {
+     "energy_kev": 1078.63,
+     "energy_sigma_kev": 0.1,
+     "intensity_pct": 0.55,
+     "intensity_sigma_pct": 0.02
+    },
+    {
+     "energy_kev": 1620.738,
+     "energy_sigma_kev": 0.01,
+     "intensity_pct": 1.51,
+     "intensity_sigma_pct": 0.03
+    }
+   ]
+  },
+  "Tl-208": {
+   "half_life": {
+    "value": 3.058,
+    "unit": "min",
+    "sigma": 0.006
+   },
+   "chain": "Th-232",
+   "source": "DDEP recommended data via LNHB Lara (Surrey Univ. - 2010), retrieved 2026-07-03",
+   "lines": [
+    {
+     "energy_kev": 252.71,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 0.78,
+     "intensity_sigma_pct": 0.02
+    },
+    {
+     "energy_kev": 277.37,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 6.6,
+     "intensity_sigma_pct": 0.3
+    },
+    {
+     "energy_kev": 510.74,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 22.5,
+     "intensity_sigma_pct": 0.2
+    },
+    {
+     "energy_kev": 583.187,
+     "energy_sigma_kev": 0.002,
+     "intensity_pct": 85.0,
+     "intensity_sigma_pct": 0.3
+    },
+    {
+     "energy_kev": 763.45,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 1.8,
+     "intensity_sigma_pct": 0.02
+    },
+    {
+     "energy_kev": 860.53,
+     "energy_sigma_kev": 0.02,
+     "intensity_pct": 12.4,
+     "intensity_sigma_pct": 0.1
+    },
+    {
+     "energy_kev": 2614.511,
+     "energy_sigma_kev": 0.01,
+     "intensity_pct": 99.755,
+     "intensity_sigma_pct": 0.004
+    }
+   ]
+  },
+  "Tc-99m": {
+   "half_life": {
+    "value": 6.0067,
+    "unit": "h",
+    "sigma": 0.001
+   },
+   "chain": null,
+   "source": "IAEA X-ray and gamma-ray decay data standards (nds.iaea.org/xgamma_standards), DDEP table Tc-99m; added 2026-11-17 (A008), values to be checked against the current DDEP/Lara table",
+   "lines": [
+    {
+     "energy_kev": 140.511,
+     "energy_sigma_kev": 0.001,
+     "intensity_pct": 88.5,
+     "intensity_sigma_pct": 0.2
+    }
+   ]
+  }
+ }
+}

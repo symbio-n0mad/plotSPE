@@ -1,0 +1,56 @@
+# plotSPE als Python-Paket (A038): `pip install -e .[gui,mpl]` legt die
+# Befehle `plotspe` (Kommandozeile) und `plotspe-gui` (Fenster) an.
+# Die Version steht an EINER Stelle: plotspe/__init__.py (__version__) - About
+# und `plotspe --version` lesen sie dort, dieses Paket ebenfalls (dynamic).
+# Weiterhin noetig, aber kein pip-Paket: gnuplot im PATH (fuer gnuplot-Plots)
+# und NucDB (`pip install -e /pfad/zu/nc-database-editor`, siehe
+# requirements.txt und docs/DEVGUIDE.md "Einrichtung: NucDB").
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plotspe"
+dynamic = ["version"]
+description = "Plotting and processing of Maestro/GammaVision .spe gamma spectra"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Sebastian" }]
+# SPDX-Ausdruck nach PEP 639 (setuptools >= 77); damit keine Lizenz-Classifier
+# (PEP 639 verbietet beides zusammen). Volltext LICENSE, Drittcode NOTICE.
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = [
+    "numpy",
+    "openpyxl",
+]
+
+[project.optional-dependencies]
+gui = ["PySide6==6.11.1"]
+mpl = ["matplotlib"]
+docs = [
+    "sphinx>=9.2",
+    "myst-parser>=5.2",
+    "sphinx-mathjax-offline==0.0.2",
+]
+test = ["pytest"]
+
+[project.scripts]
+plotspe = "plotspe.cli:main"
+
+[project.gui-scripts]
+plotspe-gui = "plotspe.cli:gui_main"
+
+[tool.setuptools]
+# der Launcher mit der Drag-&-Drop-Automatik liegt neben dem Paket
+py-modules = ["plotSPE"]
+
+[tool.setuptools.packages.find]
+include = ["plotspe", "plotspe.*"]
+
+[tool.setuptools.package-data]
+"plotspe.gui_modern" = ["assets/*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "plotspe.__version__" }

@@ -1,0 +1,28 @@
+# Program: plotSPE test - batch evaluation
+# Written: 2026-11-24 12:00:00
+# Mode: rois
+# Expected FWHM [keV]: 2
+# Significance threshold: 3
+# Evaluation width: +-1.5 FWHM around the centroid, at least 3 channels per side
+# Background edge channels: 3 per side
+# Spectra: 4
+# Result rows: 13
+# Gross = sum of the counts lo..hi; Background = straight line through the averages of the edge channels at both ends INSIDE lo..hi (Maestro); Net = Gross - Background (not clamped at 0).
+# Net sigma: Poisson propagation incl. the background part; Fit area: Gaussian on a linear background (weighted least squares), sigma from its covariance.
+# Rates are per second of LIVE time (empty without a positive live time); Gross rate sigma = sqrt(Gross)/live time.
+# Peak mode: lo..hi = centroid +- width x FWHM plus the edge channels; Deviation = found - target energy.
+# Format: counts rounded to whole numbers (half to even), rates 4 significant digits, energies keV with 3 decimals; the .xlsx output has the full precision.
+File	Mode	Target [keV]	Tolerance [keV]	ROI	Peak	Lo [ch]	Hi [ch]	Lo [keV]	Hi [keV]	Centroid [ch]	Centroid [keV]	Deviation [keV]	FWHM [ch]	FWHM [keV]	Gross	Background	Net	Net sigma	Fit area	Fit area sigma	Gross rate [1/s]	Gross rate sigma [1/s]	Net rate [1/s]	Net rate sigma [1/s]	Fit rate [1/s]	Fit rate sigma [1/s]	Live time [s]	Real time [s]	Start	Status	Note
+a.spe	roi			1		985	1015	492.500	507.500	1000.06	500.032		4.90	2.450	9504	1328	8176	117			9.504	0.09749	8.176	0.1171			1000	1020	2026-11-24 09:30:00	ok	1 peak found in the ROI
+a.spe	roi peak			1	1	985	1015	492.500	507.500	1000.01	500.004		4.73	2.364					8117	96					8.117	0.09606	1000	1020	2026-11-24 09:30:00	ok	
+a.spe	roi			2		1480	1530	740.000	765.000	1504.46	752.230		4.76	2.378	6847	2236	4612	146			6.847	0.08275	4.612	0.1462			1000	1020	2026-11-24 09:30:00	ok	2 peaks found in the ROI
+a.spe	roi peak			2	1	1480	1530	740.000	765.000	1499.96	749.981		4.75	2.373					2550	61					2.55	0.06053	1000	1020	2026-11-24 09:30:00	ok	fitted together with 1 neighbour
+a.spe	roi peak			2	2	1480	1530	740.000	765.000	1511.11	755.554		4.72	2.361					1916	54					1.916	0.05425	1000	1020	2026-11-24 09:30:00	ok	fitted together with 1 neighbour
+a.spe	roi			3		1700	1720	850.000	860.000	1706.12	853.058		1.63	0.817	994	934	60	49			0.994	0.03153	0.0595	0.04895			1000	1020	2026-11-24 09:30:00	ok	no peak found in the ROI
+b.spe	roi			1		985	1015			1000.01			4.69		6366	1276	5090	102									0	0	2026-11-24 09:30:00	ok	1 peak found in the ROI; no positive live time - rates empty; no energy calibration - keV fields empty
+b.spe	roi peak			1	1	985	1015			1000.03			4.60						4981	79							0	0	2026-11-24 09:30:00	ok	no positive live time - rates empty; no energy calibration - keV fields empty
+c.spe	roi																										1000	1020	2026-11-24 09:30:00	no ROIs	the file has no ROIs ($ROI block)
+peak.spe	roi			1		10	10	9.900	9.900	10.00	9.900				37	37	0	0			0.74	0.1217	0	0			50	55	2024-03-03 08:00:00	ok	no peak found in the ROI
+peak.spe	roi			2		25	35	24.000	34.400	30.00	29.102		4.63	4.815	2170	1331	839	44			43.4	0.9317	16.78	0.8828			50	55	2024-03-03 08:00:00	ok	1 peak found in the ROI
+peak.spe	roi peak			2	1	25	35	24.000	34.400	30.00	29.100		5.89	6.125					1881	249					37.62	4.981	50	55	2024-03-03 08:00:00	ok	
+peak.spe	roi			3		48	49	49.116	50.304	48.49	49.697				51	51	0	0			1.02	0.1428	0	0			50	55	2024-03-03 08:00:00	ok	no peak found in the ROI

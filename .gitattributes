@@ -1,0 +1,6 @@
+# Keine Zeilenenden-Umwandlung, nirgends.
+# Grund: Die Golden-Tests vergleichen Byte für Byte. Git für Windows steht
+# standardmäßig auf core.autocrlf=true und würde bei jedem Checkout LF -> CRLF
+# umschreiben. "-text" schaltet das für dieses Repo auf jedem Rechner ab:
+# jede Datei kommt exakt so aus dem Repo, wie sie committet wurde.
+* -text

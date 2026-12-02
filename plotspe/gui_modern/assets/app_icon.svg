@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Dark rounded tile matching the dark theme's field colour (#22262e). -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#22262e"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" fill="none" stroke="#3a3f4b" stroke-width="2"/>
+  <!-- Gamma spectrum: decaying continuum with two photopeaks, in the accent
+       colour (#4f9cf0) — filled area plus a bold outline so it stays legible
+       down to 16 px. -->
+  <path d="M18 56 C23 78 27 87 33 88 C38 88.5 40 62 44 41 C47 27 49 27 52 41 C56 62 58 88 64 89 C70 90 72 71 76 61 C79 54 81 54 84 61 C88 71 90 91 96 92 C101 92.7 106 93 110 93 L110 104 L18 104 Z" fill="#4f9cf0" fill-opacity="0.32"/>
+  <path d="M18 56 C23 78 27 87 33 88 C38 88.5 40 62 44 41 C47 27 49 27 52 41 C56 62 58 88 64 89 C70 90 72 71 76 61 C79 54 81 54 84 61 C88 71 90 91 96 92 C101 92.7 106 93 110 93" fill="none" stroke="#4f9cf0" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

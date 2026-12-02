@@ -1,0 +1,41 @@
+# Program: plotSPE test - batch evaluation
+# Written: 2026-11-24 12:00:00
+# Mode: peaks
+# Target energies [keV]: 28, 500, 661.7, 750, 755.5, 1460.8
+# Tolerance [keV]: 3, 2, 2, 2, 3, 2
+# Expected FWHM [keV]: 2
+# Significance threshold: 3
+# Evaluation width: +-1.5 FWHM around the centroid, at least 3 channels per side
+# Background edge channels: 3 per side
+# Spectra: 4
+# Result rows: 24
+# Gross = sum of the counts lo..hi; Background = straight line through the averages of the edge channels at both ends INSIDE lo..hi (Maestro); Net = Gross - Background (not clamped at 0).
+# Net sigma: Poisson propagation incl. the background part; Fit area: Gaussian on a linear background (weighted least squares), sigma from its covariance.
+# Rates are per second of LIVE time (empty without a positive live time); Gross rate sigma = sqrt(Gross)/live time.
+# Peak mode: lo..hi = centroid +- width x FWHM plus the edge channels; Deviation = found - target energy.
+# Format: counts rounded to whole numbers (half to even), rates 4 significant digits, energies keV with 3 decimals; the .xlsx output has the full precision.
+File	Mode	Target [keV]	Tolerance [keV]	ROI	Peak	Lo [ch]	Hi [ch]	Lo [keV]	Hi [keV]	Centroid [ch]	Centroid [keV]	Deviation [keV]	FWHM [ch]	FWHM [keV]	Gross	Background	Net	Net sigma	Fit area	Fit area sigma	Gross rate [1/s]	Gross rate sigma [1/s]	Net rate [1/s]	Net rate sigma [1/s]	Fit rate [1/s]	Fit rate sigma [1/s]	Live time [s]	Real time [s]	Start	Status	Note
+a.spe	peak	28.000	3.000																								1000	1020	2026-11-24 09:30:00	not found	no significant peak within +-3 keV
+a.spe	peak	500.000	2.000			989	1011	494.500	505.500	1000.01	500.004	0.004	4.73	2.364	9146	985	8161	105	8117	96	9.146	0.09563	8.161	0.1047	8.117	0.09606	1000	1020	2026-11-24 09:30:00	ok	
+a.spe	peak	661.700	2.000			1312	1335	656.000	667.500	1323.64	661.822	0.122	5.47	2.733	4104	1152	2952	80	2975	66	4.104	0.06406	2.952	0.08005	2.975	0.0662	1000	1020	2026-11-24 09:30:00	ok	
+a.spe	peak	750.000	2.000			1489	1511	744.500	755.500	1499.96	749.981	-0.019	4.75	2.373	4775	4673	102	116	2550	61	4.775	0.0691	0.1022	0.1155	2.55	0.06143	1000	1020	2026-11-24 09:30:00	ok	another peak at or near the evaluation window (channel 1511): the net area is biased, compare the fit area
+a.spe	peak	755.500	3.000			1501	1522	750.500	761.000	1511.11	755.554	0.054	4.72	2.358	3932	4334	-402	106	1913	55	3.932	0.06271	-0.402	0.1056	1.913	0.05538	1000	1020	2026-11-24 09:30:00	ok	another peak at or near the evaluation window (channel 1500): the net area is biased, compare the fit area
+a.spe	peak	1460.800	2.000																								1000	1020	2026-11-24 09:30:00	not found	outside the spectrum (0.000..1023.500 keV)
+b.spe	peak	28.000	3.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+b.spe	peak	500.000	2.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+b.spe	peak	661.700	2.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+b.spe	peak	750.000	2.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+b.spe	peak	755.500	3.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+b.spe	peak	1460.800	2.000																								0	0	2026-11-24 09:30:00	no calibration	the spectrum has no usable energy calibration; no positive live time - rates empty
+c.spe	peak	28.000	3.000																								1000	1020	2026-11-24 09:30:00	not found	no significant peak within +-3 keV
+c.spe	peak	500.000	2.000			991	1012	495.500	506.000	1001.94	500.971	0.971	4.70	2.352	4999	1008	3991	82	4016	81	4.999	0.0707	3.991	0.08173	4.016	0.08128	1000	1020	2026-11-24 09:30:00	ok	
+c.spe	peak	661.700	2.000																								1000	1020	2026-11-24 09:30:00	not found	no significant peak within +-2 keV
+c.spe	peak	750.000	2.000																								1000	1020	2026-11-24 09:30:00	not found	no significant peak within +-2 keV
+c.spe	peak	755.500	3.000																								1000	1020	2026-11-24 09:30:00	not found	no significant peak within +-3 keV
+c.spe	peak	1460.800	2.000																								1000	1020	2026-11-24 09:30:00	not found	outside the spectrum (0.000..1023.500 keV)
+peak.spe	peak	28.000	3.000			18	42	17.196	42.156	30.00	29.101	1.101	5.88	6.117	2654	775	1879	66	1877	127	53.08	1.03	37.58	1.317	37.53	2.536	50	55	2024-03-03 08:00:00	ok	
+peak.spe	peak	500.000	2.000																								50	55	2024-03-03 08:00:00	not found	outside the spectrum (1.500..67.776 keV)
+peak.spe	peak	661.700	2.000																								50	55	2024-03-03 08:00:00	not found	outside the spectrum (1.500..67.776 keV)
+peak.spe	peak	750.000	2.000																								50	55	2024-03-03 08:00:00	not found	outside the spectrum (1.500..67.776 keV)
+peak.spe	peak	755.500	3.000																								50	55	2024-03-03 08:00:00	not found	outside the spectrum (1.500..67.776 keV)
+peak.spe	peak	1460.800	2.000																								50	55	2024-03-03 08:00:00	not found	outside the spectrum (1.500..67.776 keV)

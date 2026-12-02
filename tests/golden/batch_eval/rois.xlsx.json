@@ -1,0 +1,39 @@
+{
+ "sheets": ["Results", "Parameters"],
+ "Results": [
+  ["File", "Mode", "Target [keV]", "Tolerance [keV]", "ROI", "Peak", "Lo [ch]", "Hi [ch]", "Lo [keV]", "Hi [keV]", "Centroid [ch]", "Centroid [keV]", "Deviation [keV]", "FWHM [ch]", "FWHM [keV]", "Gross", "Background", "Net", "Net sigma", "Fit area", "Fit area sigma", "Gross rate [1/s]", "Gross rate sigma [1/s]", "Net rate [1/s]", "Net rate sigma [1/s]", "Fit rate [1/s]", "Fit rate sigma [1/s]", "Live time [s]", "Real time [s]", "Start", "Status", "Note"],
+  ["a.spe", "roi", null, null, 1, null, 985, 1015, 492.5, 507.5, 1000.064216843963, 500.0321084219814, null, 4.900660619988003, 2.450330309994001, 9504, 1327.833333333333, 8176.166666666667, 117.0846085339809, null, null, 9.504, 0.09748846085563154, 8.176166666666667, 0.1170846085339809, null, null, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok", "1 peak found in the ROI"],
+  ["a.spe", "roi peak", null, null, 1, 1, 985, 1015, 492.5, 507.5, 1000.007553065458, 500.0037765327291, null, 4.727246962151449, 2.363623481075706, null, null, null, null, 8116.978353770293, 96.05511310369114, null, null, null, null, 8.116978353770293, 0.09605511310369114, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok"],
+  ["a.spe", "roi", null, null, 2, null, 1480, 1530, 740, 765, 1504.460903899671, 752.2304519498355, null, 4.756918240128243, 2.378459120064122, 6847, 2235.5, 4611.5, 146.2113196712211, null, null, 6.847, 0.08274660113865706, 4.6115, 0.1462113196712211, null, null, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok", "2 peaks found in the ROI"],
+  ["a.spe", "roi peak", null, null, 2, 1, 1480, 1530, 740, 765, 1499.961666454742, 749.9808332273709, null, 4.745539143482944, 2.372769571741401, null, null, null, null, 2549.604871463208, 60.53477253874605, null, null, null, null, 2.549604871463208, 0.06053477253874605, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok", "fitted together with 1 neighbour"],
+  ["a.spe", "roi peak", null, null, 2, 2, 1480, 1530, 740, 765, 1511.107669053203, 755.5538345266016, null, 4.721079624152607, 2.36053981207624, null, null, null, null, 1915.733107656559, 54.24964851810473, null, null, null, null, 1.915733107656559, 0.05424964851810474, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok", "fitted together with 1 neighbour"],
+  ["a.spe", "roi", null, null, 3, null, 1700, 1720, 850, 860, 1706.115779645191, 853.0578898225956, null, 1.633579126488939, 0.8167895632444697, 994, 934.5, 59.5, 48.94639925469492, null, null, 0.994, 0.03152776554086889, 0.0595, 0.04894639925469493, null, null, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "ok", "no peak found in the ROI"],
+  ["b.spe", "roi", null, null, 1, null, 985, 1015, null, null, 1000.007578131944, null, null, 4.686857107931019, null, 6366, 1276.166666666667, 5089.833333333334, 102.0156578395907, null, null, null, null, null, null, null, null, 0, 0, {"datetime": "2026-11-24T09:30:00"}, "ok", "1 peak found in the ROI; no positive live time - rates empty; no energy calibration - keV fields empty"],
+  ["b.spe", "roi peak", null, null, 1, 1, 985, 1015, null, null, 1000.031248236299, null, null, 4.603494632447213, null, null, null, null, null, 4981.495656113931, 79.3265518016796, null, null, null, null, null, null, 0, 0, {"datetime": "2026-11-24T09:30:00"}, "ok", "no positive live time - rates empty; no energy calibration - keV fields empty"],
+  ["c.spe", "roi", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1000, 1020, {"datetime": "2026-11-24T09:30:00"}, "no ROIs", "the file has no ROIs ($ROI block)"],
+  ["peak.spe", "roi", null, null, 1, null, 10, 10, 9.9, 9.9, 10, 9.9, null, null, null, 37, 37, 0, 0, null, null, 0.74, 0.1216552506059644, 0, 0, null, null, 50, 55, {"datetime": "2024-03-03T08:00:00"}, "ok", "no peak found in the ROI"],
+  ["peak.spe", "roi", null, null, 2, null, 25, 35, 24, 34.4, 30.00198649185538, 29.1020659673142, null, 4.629363181916972, 4.814596871670304, 2170, 1331, 839, 44.13804103793763, null, null, 43.4, 0.9316651759081692, 16.78, 0.8827608207587526, null, null, 50, 55, {"datetime": "2024-03-03T08:00:00"}, "ok", "1 peak found in the ROI"],
+  ["peak.spe", "roi peak", null, null, 2, 1, 25, 35, 24, 34.4, 30.00014207294942, 29.10014775594814, null, 5.88918813744537, 6.124762356497808, null, null, null, null, 1880.756039460527, 249.0461647370411, null, null, null, null, 37.61512078921054, 4.980923294740822, 50, 55, {"datetime": "2024-03-03T08:00:00"}, "ok"],
+  ["peak.spe", "roi", null, null, 3, null, 48, 49, 49.11600000000001, 50.304, 48.49019607843137, 49.69735332564399, null, null, null, 51, 51, 0, 0, null, null, 1.02, 0.142828568570857, 0, 0, null, null, 50, 55, {"datetime": "2024-03-03T08:00:00"}, "ok", "no peak found in the ROI"]
+ ],
+ "Parameters": [
+  ["Program", "plotSPE test - batch evaluation"],
+  ["Written", "2026-11-24 12:00:00"],
+  ["Mode", "rois"],
+  ["Expected FWHM [keV]", "2"],
+  ["Significance threshold", "3"],
+  ["Evaluation width", "+-1.5 FWHM around the centroid, at least 3 channels per side"],
+  ["Background edge channels", "3 per side"],
+  ["Spectra", "4"],
+  ["Result rows", "13"],
+  [],
+  ["Definitions", "Gross = sum of the counts lo..hi; Background = straight line through the averages of the edge channels at both ends INSIDE lo..hi (Maestro); Net = Gross - Background (not clamped at 0)."],
+  [null, "Net sigma: Poisson propagation incl. the background part; Fit area: Gaussian on a linear background (weighted least squares), sigma from its covariance."],
+  [null, "Rates are per second of LIVE time (empty without a positive live time); Gross rate sigma = sqrt(Gross)/live time."],
+  [null, "Peak mode: lo..hi = centroid +- width x FWHM plus the edge channels; Deviation = found - target energy."],
+  [null, "Numbers are stored with full precision; the cell formats only round the display."]
+ ],
+ "freeze_panes": "A2",
+ "auto_filter": "A1:AF14",
+ "number_formats": ["General", "General", null, null, "0", "0", "0", "0", "0.000", "0.000", "0.00", "0.000", null, "0.00", "0.000", "0", "0", "0", "0", "0", "0", "0.000E+00", "0.000E+00", "0.000E+00", "0.000E+00", "0.000E+00", "0.000E+00", "General", "General", "yyyy-mm-dd hh:mm:ss", "General", "General"]
+}

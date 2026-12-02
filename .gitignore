@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv
+venv/
+env/
+
+# App-generated runtime files
+plotConfig*.json
+plotSPE_modern.json*
+tmp.dat
+tmp.ps
+tmp.pdf
+
+# Build artifacts (PyInstaller)
+build/
+dist/
+# PyInstaller AUTO-generates a <script>.spec; ignore those, but NOT our
+# hand-written build spec, which must ship for build.bat/build.sh to work.
+*.spec
+!packaging/plotspe.spec
+
+# Handbuch (A035): erzeugtes HTML, nur die Markdown-Quellen sind im Repo
+docs/handbuch/_build/
+
+# Test / tooling caches
+.pytest_cache/
+# stray outputs from manually running the regression capture tools
+send_ref*
+auto_demo*
+
+# Real measurement data (local only, never committed — project is distributable)
+spe/
+*.gp
+# ...except the committed synthetic gnuplot-script golden references:
+!tests/golden/gp/*.gp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# PyInstaller build output
+/build/
+/dist/
+*.spec.bak

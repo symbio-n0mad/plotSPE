@@ -1,0 +1,11 @@
+Results have been divided by livetime
+
+Raw ROI count (per second):
+mini: (2 4)= 0.12; (5 6)= 0.13;; all= 0.25
+mini2: (3 5)= 0.06;; all= 0.06
+Sum of all raw ROIs from all files:
+0.31
+
+Efficiency/time correct ROI count:
+mini: (2 4)= 0.06; (5 6)= 0.065;; all= 0.125
+mini2: (3 5)= 0.03;; all= 0.03
