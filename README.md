@@ -291,7 +291,7 @@ such as `\n` (line break) or octal escapes (`\316\274`) no longer work there;
 the enhanced markup `_ ^ { } @ & ~` (sub-/superscript …) still does. *Custom
 commands* are sent verbatim, escapes included.
 
-**Zooming in the preview.** Turn the **mouse wheel** over the plot area of the
+**Zooming in the preview.** Turn the **mouse wheel** over  the plot area of the
 preview: the x axis zooms about the point under the pointer (wheel forward =
 in, back = out; with *Logscale x* in log space), touchpads zoom in fine steps.
 **Ctrl+wheel** (macOS: **⌘+wheel**) zooms y like the ↑↓ keys: it scales the
