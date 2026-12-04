@@ -577,7 +577,7 @@ class SpectrumTable(QWidget):
         # configuration is loaded via File > Add spectrum… / Load configuration…)
         paths, _ = QFileDialog.getOpenFileNames(
             self, tr("main.table.choose_files"), start,
-            filetypes.dialog_filter(kinds=(filetypes.SPECTRUM,)),
+            filetypes.dialog_filter(kinds=(filetypes.SPECTRUM,), text_spectra=True),
             options=file_dialog_options())
         if not paths:
             return

@@ -38,6 +38,11 @@ CHN_EXTENSIONS = (".chn",)
 # the ASCII (Maestro) spectra among SPECTRUM_EXTENSIONS: what is written to a
 # .chn on request (A022)
 SPE_EXTENSIONS = (".spe", ".sep")
+# plain-text spectra, one channel content per line (A045, read through
+# plotspe.core.textspec). NOT among SPECTRUM_EXTENSIONS: a ".txt" is a
+# spectrum only when its content is one (is_text_spectrum); a file of any
+# other name or none when it looks like one and has its "<name>_par" beside it
+TEXT_SPECTRUM_EXTENSIONS = (".spc", ".txt", ".asc")
 # only for file dialogs (energy calibration, efficiency points)
 CALIBRATION_LIST_EXTENSIONS = (".cal", ".txt")
 TABLE_EXTENSIONS = (".csv", ".txt")
@@ -48,13 +53,14 @@ CALIBRATION_LIST = "calibration list"
 TABLE = "table"
 CHN = "ORTEC chn"
 SPE = "Maestro spe"
+TEXT_SPECTRUM = "text spectrum"
 
 # kind -> caption used in file dialogs
 # the captions of the kinds in the file dialogs (catalogue keys, A040)
 _CAPTIONS = {SPECTRUM: "dialog.files.spectra", CONFIG: "dialog.files.configs",
              CALIBRATION_LIST: "dialog.files.cal_lists",
              TABLE: "dialog.files.csv", CHN: "dialog.files.chn",
-             SPE: "dialog.files.spe"}
+             SPE: "dialog.files.spe", TEXT_SPECTRUM: "dialog.files.text"}
 # the kinds of INPUT file, in the order kind_of() tests them
 _INPUT_KINDS = (SPECTRUM, CONFIG)
 # kind -> name of the module-level tuple holding its extensions (looked up
@@ -62,7 +68,8 @@ _INPUT_KINDS = (SPECTRUM, CONFIG)
 _EXTENSION_TUPLES = {SPECTRUM: "SPECTRUM_EXTENSIONS", CONFIG: "CONFIG_EXTENSIONS",
                      CALIBRATION_LIST: "CALIBRATION_LIST_EXTENSIONS",
                      TABLE: "TABLE_EXTENSIONS", CHN: "CHN_EXTENSIONS",
-                     SPE: "SPE_EXTENSIONS"}
+                     SPE: "SPE_EXTENSIONS",
+                     TEXT_SPECTRUM: "TEXT_SPECTRUM_EXTENSIONS"}
 
 # Platforms whose native file dialogs match name filters case-blind anyway.
 _CASE_BLIND_DIALOGS = ("win32", "cygwin", "darwin")
@@ -78,13 +85,19 @@ def kind_of(path):
 
     Decided by the END of the name, compared in lower case: ``A.SPE`` and
     ``a.spe`` are the same kind, while ``x.Spe-hdtv.spc`` or ``notes.spe.txt``
-    are neither. Existence and content are not checked — a path still being
-    typed, or one from another computer, is classified all the same."""
+    are neither. For these names existence and content are not checked — a
+    path still being typed, or one from another computer, is classified all
+    the same.
+
+    Any other name is a spectrum only when the file exists and is a text
+    spectrum (:func:`is_text_spectrum`, A045: the content decides)."""
     name = os.fspath(path) if isinstance(path, os.PathLike) else str(path)
-    name = name.lower()
+    low = name.lower()
     for kind in _INPUT_KINDS:
-        if name.endswith(tuple(extensions_of(kind))):
+        if low.endswith(tuple(extensions_of(kind))):
             return kind
+    if is_text_spectrum(name):
+        return SPECTRUM
     return None
 
 
@@ -112,6 +125,53 @@ def is_spe(path) -> bool:
     return name.lower().endswith(tuple(extensions_of(SPE)))
 
 
+def is_text_spectrum(path) -> bool:
+    """True if *path* is a plain-text spectrum (A045, read through
+    :mod:`plotspe.core.textspec`): an existing file whose name is none of
+    the spectrum/configuration extensions and does not end in ``_par``
+    (a calibration file, never a spectrum), that has its ``<name>_par``
+    beside it or a name ending in one of :data:`TEXT_SPECTRUM_EXTENSIONS`
+    (any letter case) — and whose content is one
+    (:func:`plotspe.core.textspec.recognise`). Any other file, however it
+    looks inside, is none: a folder is never searched for every file."""
+    from plotspe.core import textspec
+    name = os.fspath(path) if isinstance(path, os.PathLike) else str(path)
+    low = name.lower()
+    if not name or low.endswith(tuple(SPECTRUM_EXTENSIONS + CONFIG_EXTENSIONS)):
+        return False
+    if low.endswith(textspec.PARTNER_SUFFIX):
+        return False
+    if not (low.endswith(TEXT_SPECTRUM_EXTENSIONS)
+            or os.path.isfile(textspec.partner_path(name))):
+        return False
+    return textspec.recognise(name)
+
+
+def own_export_source(path):
+    """The source spectrum of *path* when *path* is an output of plotSPE
+    that a folder run must not take as a spectrum of its own (A048): an
+    HDTV export ``<source>-hdtv.spc`` (``-hdtvx.spc`` …) whose source
+    file lies beside it — the same measurement again, read back. None
+    for any other file (also for an export whose source is gone: then it
+    is the only copy and counts)."""
+    from plotspe.core import textspec
+    source = textspec.hdtv_source(path)
+    if source is None or not os.path.isfile(source):
+        return None
+    return source
+
+
+def _of_kind(folder, entry, kind, extensions):
+    """True if *entry* of *folder* is a file of *kind* (by the end of its
+    name; a spectrum also when it is a text spectrum)."""
+    full = os.path.join(folder, entry)
+    if not os.path.isfile(full):
+        return False
+    if entry.lower().endswith(extensions):
+        return True
+    return kind == SPECTRUM and is_text_spectrum(full)
+
+
 def split_inputs(paths):
     """Sort *paths* into ``(spectra, configs, rest)``, each in the order given.
 
@@ -124,14 +184,21 @@ def split_inputs(paths):
     return spectra, configs, rest
 
 
-def expand_folders(paths, kind):
+def expand_folders(paths, kind, skipped=None):
     """*paths* with every existing folder replaced by its files of *kind*
     (A022: a folder among the arguments of a conversion), in place.
 
     Not recursive: only the files directly in the folder; matched by the
-    END of the name in any letter case, sorted by name (case-blind first,
+    END of the name in any letter case (spectra: also the text spectra,
+    :func:`is_text_spectrum`), sorted by name (case-blind first,
     so the order is the same on every platform). Other paths stay as they
-    are, in their order; an unreadable folder gives nothing."""
+    are, in their order; an unreadable folder gives nothing.
+
+    Spectra: a folder never gives plotSPE's own HDTV exports of spectra
+    beside them (:func:`own_export_source`, A048) — they would count the
+    same measurement twice. Each one left out is appended to the list
+    *skipped* (if given) as ``(export, source)``. A file named on its own
+    is never left out."""
     extensions = tuple(extensions_of(kind))
     out = []
     for path in paths:
@@ -143,10 +210,15 @@ def expand_folders(paths, kind):
             entries = os.listdir(name)
         except OSError:
             continue
-        found = [e for e in entries if e.lower().endswith(extensions)
-                 and os.path.isfile(os.path.join(name, e))]
-        out += [os.path.join(name, e)
-                for e in sorted(found, key=lambda e: (e.lower(), e))]
+        found = [e for e in entries if _of_kind(name, e, kind, extensions)]
+        for entry in sorted(found, key=lambda e: (e.lower(), e)):
+            full = os.path.join(name, entry)
+            source = own_export_source(full) if kind == SPECTRUM else None
+            if source is not None:
+                if skipped is not None:
+                    skipped.append((full, source))
+                continue
+            out.append(full)
     return out
 
 
@@ -166,8 +238,8 @@ def other_files_in_folders(paths, kind):
             entries = os.listdir(name)
         except OSError:
             continue
-        other = [e for e in entries if not e.lower().endswith(extensions)
-                 and os.path.isfile(os.path.join(name, e))]
+        other = [e for e in entries if os.path.isfile(os.path.join(name, e))
+                 and not _of_kind(name, e, kind, extensions)]
         out += [os.path.join(name, e)
                 for e in sorted(other, key=lambda e: (e.lower(), e))]
     return out
@@ -209,10 +281,14 @@ def hide_filter_details(platform=None):
     return platform not in _CASE_BLIND_DIALOGS
 
 
-def dialog_filter(platform=None, kinds=(SPECTRUM, CONFIG)):
+def dialog_filter(platform=None, kinds=(SPECTRUM, CONFIG), text_spectra=False):
     """Qt file-dialog filter string for the given *kinds*: the supported
     files first, ``All files (*)`` as the second filter. An extension two
-    kinds share is listed once."""
+    kinds share is listed once.
+
+    *text_spectra* (A045): a filter "Text spectra" (``.spc .txt .asc``)
+    before "All files" — a text spectrum without such an ending (one with
+    its ``_par`` beside it) is picked through "All files"."""
     captions = [tr(_CAPTIONS[kind]) for kind in kinds]
     # "Spectra and configurations" — in the current language: English
     # writes the further captions in lower case, German nouns keep their
@@ -221,5 +297,9 @@ def dialog_filter(platform=None, kinds=(SPECTRUM, CONFIG)):
         captions[1:] = [c.lower() for c in captions[1:]]
     caption = tr("dialog.files.and").join(captions)
     patterns = list(dict.fromkeys(dialog_patterns(kinds, platform)))
-    return "%s (%s);;%s (*)" % (caption, " ".join(patterns),
-                               tr("dialog.files.all"))
+    text = ""
+    if text_spectra:
+        text = "%s (%s);;" % (tr(_CAPTIONS[TEXT_SPECTRUM]), " ".join(
+            dict.fromkeys(dialog_patterns((TEXT_SPECTRUM,), platform))))
+    return "%s (%s);;%s%s (*)" % (caption, " ".join(patterns), text,
+                                 tr("dialog.files.all"))

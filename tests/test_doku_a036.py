@@ -729,8 +729,12 @@ def b_ba_hdtv(tmp_path):
     pfad = _spe(tmp_path / "a.spe", [5, 7, 9], 100, 100, koeff=K_ROI)
     export_hdtv_files([pfad])
     cal = (tmp_path / "a.spe-hdtv.spc_cal").read_text(encoding="utf-8").strip()
-    spc = (tmp_path / "a.spe-hdtv.spc").read_text(encoding="utf-8").split()
-    return ["`%s`" % " ".join(cal.split()), "(%s)" % "; ".join(spc)]
+    one = (tmp_path / "a.spe-hdtv.cal").read_text(encoding="utf-8").strip()
+    lines = (tmp_path / "a.spe-hdtv.spc").read_text(encoding="utf-8").splitlines()
+    spc = [z for z in lines if not z.startswith("#")]
+    live = [z for z in lines if z.startswith("# Live")]
+    return ["`%s`" % " ".join(cal.split()), "`%s`" % one,
+            "(%s)" % "; ".join(spc), "`%s`" % live[0]]
 
 
 # --- Automatik und Konfiguration (Tabellen über den Code) ------------------- #

@@ -57,10 +57,13 @@ speaks the `language` of its configuration (else the environment variable
 
 ## Running from source
 
-Requires **Python ≥ 3.10** and **gnuplot** on the `PATH`.
+Requires **Python ≥ 3.11** (NucDB needs it), **gnuplot** on the `PATH` and
+**git** (NucDB is installed from its GitHub release tag `v1.4.0`).
 
 ```bash
-pip install PySide6 numpy openpyxl       # required
+pip install -r requirements.txt           # everything, incl. NucDB v1.4.0 and pytest
+# or by hand:
+pip install PySide6 numpy openpyxl "nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.4.0"   # required
 pip install matplotlib                    # optional: matplotlib engine / PGF export
 python -m plotspe.gui_modern              # launch the GUI
 # or
@@ -73,9 +76,10 @@ files, `python -m plotspe.gui_modern` always opens the window with those files.
 **As a package** (A038): `pip install -e ".[gui,mpl]"` in the repo folder
 installs plotSPE with the commands `plotspe` (command line, below) and
 `plotspe-gui` (the window). Extras: `gui` (PySide6), `mpl` (matplotlib),
-`docs` (Sphinx for the handbook), `test` (pytest). NucDB and gnuplot are not
-pip packages here and are installed as before (see `requirements.txt`). The
-version is kept in one place, `plotspe/__init__.py`.
+`docs` (Sphinx for the handbook), `test` (pytest). NucDB comes along as a
+dependency (release tag `v1.4.0` from GitHub, A046); gnuplot is not a pip
+package and is installed separately. The version is kept in one place,
+`plotspe/__init__.py`.
 
 ## Command line (`plotspe`)
 
@@ -275,6 +279,20 @@ read, gives **no** `.chn` and one line in the summary. A `.chn` converted to
 not carry (times to whole seconds, the channel offset, reserved bytes of the
 trailer, an empty sample description becomes the file name).
 
+**Text spectra** (one channel content per line, comments with `#`, `!` or
+`//`, at least 16 channels — fewer when the calibration list `<name>_cal`
+names the file or it is named like the HDTV export and carries a time line)
+are read in memory like a `.chn`, but never written as a `.spe`: outputs are
+named after them. Live and real time come from the comments
+`# Live time … seconds` / `# Real time … seconds` (only one of them given: it
+stands for both, dead time 0, with a note), the energy
+calibration from `<name>_par` beside the file (line 1 `c0 c1 c2`, line 2
+`Energy [keV]`) or, without one, from the HDTV calibration list `<name>_cal`.
+Such a file counts as a spectrum only when it looks like one **and** has its
+`_par` beside it or ends in `.spc`/`.txt`/`.asc` — a file without an ending
+is taken this way, its `_par` never. The `.spc` of the HDTV export is such a
+file, so plotSPE reads its own HDTV export back.
+
 For each spectrum you can set the **colour**, the **line style** (solid, dashed,
 dotted, dash-dotted, …), a **legend label**, its own **efficiency** (see
 *Normalisation*), its **y axis** (**y1** | **y2**, see below), whether its
@@ -389,6 +407,13 @@ approximation — use a curve for accuracy.)
 - In the efficiency dialog, *Curve for* chooses the target: **this spectrum**
   (the selected/first spectrum's own curve) or **shared** (every spectrum in
   curve mode without a curve of its own). *Remove curve* acts on that target.
+- **Shared curve** (Analysis box and efficiency dialog, A044) makes a built-in
+  curve the shared curve instead of the fitted one: **Danieles efficiency**
+  (Ge(Li) detector, Am-241/Ba-133/Cs-137/Eu-152, 12 lines 121.78–1408 keV,
+  refitted log-log degree 2). It is stored with key and coefficients; the
+  fitted curve stays stored. *Load preset points* in the dialog copies its
+  points (e.g. to make it one spectrum's own curve). Command line:
+  `--efficiency-preset daniele` (handbook chapter *Effizienzkalibrierung*).
 - Each spectrum is corrected **once**: plot (gnuplot and matplotlib show the
   same values), csv/xlsx, ROI raw count, Add and Subtract all use the
   spectrum's own efficiency, so spectra with different efficiencies can be
@@ -726,11 +751,14 @@ configuration with the former names *Auto chn-to-spe* / *Auto spe-to-chn*
 runs as this mode (and is saved with the new name). The export actions
 (gp-export, add, subtract, csv, xlsx, HDTV) create the `.spe` next to each
 `.chn` argument first, exactly like in the window. The conversion and the
-batch evaluation (and the four modes of A031 below) also accept a **folder**:
-dragged onto the executable (or passed as an argument), it stands for every
-`.spe`/`.chn` file directly in it — not in its sub folders — in name order;
-other files in it are named in the summary of the conversion. The other
-automation actions ignore folders.
+batch evaluation — since A048 every automation mode — also accept a
+**folder**: dragged onto the executable (or passed as an argument), it stands
+for every spectrum directly in it — not in its sub folders — in name order;
+other files in it are named in the summary of the conversion. plotSPE's own
+HDTV exports (`<name>-hdtv.spc`) whose source lies beside them are skipped with
+a console line (`skipped: … (export of …)`) — they hold the same measurement
+again; named on its own, such a file is read. A folder dropped on the window
+adds its spectra the same way.
 
 **Batch evaluation** (A024; the evaluation itself: A023, see
 `docs/DEVGUIDE.md`). *Auto peak evaluation* evaluates every spectrum at the
@@ -790,7 +818,7 @@ and every written path is printed.
 | Evaluate | Auto decay correction | `decay_<date-time>.txt` next to the first spectrum: per ROI with a known nuclide count rate and activity at the start and at the target time | `decay_target` (`YYYY-MM-DD HH:MM:SS`; a spectrum's own stored target wins) — **required** unless every spectrum has one; nuclide: the stored assignment, else the unambiguous automatic one |
 | Export | Auto spe-to-csv | `<name>.csv` next to each spectrum (with efficiency/time-corrected counts) | `eff_var`/efficiencies, `divliv_var` |
 | Export | Auto to xlsx | `<name>.xlsx` next to each spectrum | efficiencies, decay assignments |
-| Export | Auto to HDTV | `<name>.spe-hdtv.spc` (+ `_cal`) next to each spectrum | — |
+| Export | Auto to HDTV | `<name>.spe-hdtv.spc` (counts, times as `#` comments), `.spc_cal` (calibration list keyed by the `.spc` name) and `.cal` (one line `k0 k1 k2` for `calibration position read`) next to each spectrum — the calibration of the plot (override, own, carried over); an uncalibrated spectrum gets no list line and no `.cal` | — |
 | Export | Auto metadata export | `<outputname>.txt` | `outputname` |
 
 **Automation with a configuration file.** Pass a `.json` configuration together
@@ -850,6 +878,7 @@ plotspe/
     spe.py             .spe parsing (utf-8 / cp1252 / latin-1 tolerant)
     chn.py             ORTEC .chn reading, .spe lines, conversion to .spe
                        and from .spe (writing .chn)
+    textspec.py        text spectra (one count per line, <name>_par), .spe lines
     roi.py             ROI intervals: merge, range sums
     spectrum_math.py   add / subtract / efficiency / livetime / offset
     export.py          .spe / CSV / HDTV / ROI-report writers

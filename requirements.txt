@@ -2,8 +2,11 @@
 PySide6==6.11.1
 numpy
 openpyxl
-# NucDB (Nukliddaten, A025): sobald das Release auf GitHub existiert, diese Zeile aktivieren:
-# nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.2.0
-# bis dahin lokal (nicht als Abhaengigkeit eintragen):  pip install -e /pfad/zu/nc-database-editor
+# NucDB (Nukliddaten, A025/A046): fest auf das Release-Tag v1.4.0 (braucht git).
+# Mindestversion 1.4.0: gegen dieses Release ist plotSPE geprueft; die genutzte
+# Lese-API (stable_above_s, PRACTICALLY_STABLE_S, eigene Zerfallswege) gibt es
+# seit 1.2, aeltere Tags werden nicht mehr geprueft. Gleiche Zeile in pyproject.toml.
+# Wer an NucDB selbst entwickelt: danach  pip install -e /pfad/zu/nc-database-editor
+nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.4.0
 matplotlib   # optional: matplotlib-Engine / PGF-Export
 pytest       # nur für die Tests

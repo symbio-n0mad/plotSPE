@@ -2,9 +2,10 @@
 # Befehle `plotspe` (Kommandozeile) und `plotspe-gui` (Fenster) an.
 # Die Version steht an EINER Stelle: plotspe/__init__.py (__version__) - About
 # und `plotspe --version` lesen sie dort, dieses Paket ebenfalls (dynamic).
-# Weiterhin noetig, aber kein pip-Paket: gnuplot im PATH (fuer gnuplot-Plots)
-# und NucDB (`pip install -e /pfad/zu/nc-database-editor`, siehe
-# requirements.txt und docs/DEVGUIDE.md "Einrichtung: NucDB").
+# Weiterhin noetig, aber kein pip-Paket: gnuplot im PATH (fuer gnuplot-Plots).
+# NucDB kommt als Abhaengigkeit vom GitHub-Release-Tag (A046, braucht git;
+# Mindestversion begruendet in requirements.txt, docs/DEVGUIDE.md
+# "Einrichtung: NucDB"). Python >= 3.11, weil NucDB es verlangt.
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -15,7 +16,7 @@ name = "plotspe"
 dynamic = ["version"]
 description = "Plotting and processing of Maestro/GammaVision .spe gamma spectra"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Sebastian" }]
 # SPDX-Ausdruck nach PEP 639 (setuptools >= 77); damit keine Lizenz-Classifier
 # (PEP 639 verbietet beides zusammen). Volltext LICENSE, Drittcode NOTICE.
@@ -24,6 +25,8 @@ license-files = ["LICENSE", "NOTICE"]
 dependencies = [
     "numpy",
     "openpyxl",
+    # dieselbe Zeile wie in requirements.txt (A046)
+    "nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.4.0",
 ]
 
 [project.optional-dependencies]

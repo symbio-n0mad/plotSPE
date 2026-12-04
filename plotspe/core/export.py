@@ -1,7 +1,7 @@
 import math
 import os
 
-from plotspe.core.spe import parse_file
+from plotspe.core.spe import format_seconds, parse_file, seconds
 from plotspe.core.fsutil import ensure_unique_filename, write_text_output, write_to_file
 from plotspe.i18n import Msg, tr
 
@@ -273,43 +273,100 @@ def write_roi_report(filename, divisionlt, combined_string, allroi_sum, calculat
 	print(tr("msg.console.saved") % os.path.abspath(filename))
 
 
-def export_hdtv_files(flnmlst):
-	"""GUI-agnostischer Rechenkern des HDTV-Exports. Liest alle Spektren aus
-	``flnmlst`` und schreibt fuer jede Eingabedatei ``<inputfile>-hdtv.spc``
-	(Counts) und ``<inputfile>-hdtv.spc_cal`` (Kalibrierungen aller Spektren)
-	neben die Eingabedatei – exakt wie zuvor die GUI-Closure ``export_hdtv``.
+#: the files of the HDTV export: spectrum, calibration list, calibration
+HDTV_EXTENSIONS = ('.spc', '.spc_cal', '.cal')
 
-	Wirft die Ausnahme weiter (der Adapter faerbt den HDTV-Button je nach
-	Erfolg/Fehlschlag). Liest keine tk-Widgets und keine Modul-Globals.
 
-	Geschrieben wird wie beim CSV-Export ueber ``write_to_file`` (A012, A010):
-	UTF-8 statt der Locale (ein Name mit einem Zeichen ausserhalb cp1252
-	brach unter Windows ab), ein Schreibfehler ist eine ``OutputError`` mit
-	dem absoluten Pfad, eine dabei neu angelegte halbe Datei wird entfernt.
-	Fuer reine ASCII-Namen sind die Bytes dieselben wie vorher (Golden).
-	Gibt die geschriebenen Dateien zurueck (absolute Pfade, je Spektrum
-	``.spc_cal`` und ``.spc``).
+def _hdtv_base(path, taken=()):
+	"""The common stem of the HDTV files of the spectrum *path*:
+	``<path>-hdtv``, with an ``x`` appended until none of
+	``<stem>.spc``, ``<stem>.spc_cal``, ``<stem>.cal`` exists — the three
+	files of one spectrum always share the stem, an existing file is never
+	written into. *taken*: stems already given to other spectra of the same
+	run (a file named twice)."""
+	stem = path + '-hdtv'
+	while stem in taken or any(os.path.exists(stem + ext)
+							   for ext in HDTV_EXTENSIONS):
+		stem += 'x'
+	return stem
+
+
+def export_hdtv_files(flnmlst, calibrations=None, notes=None):
+	"""GUI-agnostischer Rechenkern des HDTV-Exports. Schreibt fuer jede
+	Eingabedatei neben sie (A045, nach dem HDTV-Quelltext):
+
+	* ``<in>-hdtv.spc``: die Counts, einer je Zeile, dahinter die Zeiten als
+	  Kommentarzeilen ``# Real time <s> seconds`` / ``# Live time <s> seconds``
+	  (HDTV ueberliest ``#`` an jeder Stelle; plotSPE liest sie wieder,
+	  :mod:`plotspe.core.textspec`);
+	* ``<in>-hdtv.spc_cal``: die Kalibrierliste aller Spektren fuer
+	  ``calibration position list read`` — je Spektrum eine Zeile
+	  ``<Name der .spc>: c0   c1   c2``; HDTV nennt ein geladenes Spektrum
+	  nach dem Dateinamen (``os.path.basename``) und wendet nur Zeilen an,
+	  deren Name dazu passt (vor A045 stand dort der Name der Kalibrierdatei
+	  selbst — HDTV fand keine Zuordnung);
+	* ``<in>-hdtv.cal``: die Kalibrierung dieses Spektrums in EINER Zeile,
+	  nur Zahlen (``c0 c1 c2``), fuer ``calibration position read``.
+
+	Die Kalibrierung (A048): *calibrations* je Datei ``(k0, k1, k2)`` oder
+	None fuer "unkalibriert" — die des Plots (Override, eigene, Uebertrag;
+	:mod:`plotspe.core.energy_cal`, so uebergibt sie der Treiber); ohne
+	*calibrations* die eigene der Datei. Ein unkalibriertes Spektrum bekommt
+	keine Zeile in der Liste und keine ``.cal`` (vorher ``0 1 0``, das beim
+	Wiederlesen als "kalibriert, E = Kanal" zurueckkam); dafuer ein Hinweis
+	(:class:`~plotspe.i18n.Msg`) in der Liste *notes*, wenn gegeben. Ohne
+	ein einziges kalibriertes Spektrum entfaellt auch die ``.spc_cal``.
+
+	Ist einer der drei Namen schon vergeben, bekommen alle drei ein ``x``
+	mehr (:func:`_hdtv_base`). Geschrieben wird wie beim CSV-Export ueber
+	``write_to_file`` (UTF-8, ein Schreibfehler ist eine ``OutputError``
+	mit dem absoluten Pfad, eine dabei neu angelegte halbe Datei wird
+	entfernt). Gibt die geschriebenen Dateien zurueck (absolute Pfade, je
+	Spektrum ``.spc_cal``, ``.spc``, ``.cal``, soweit geschrieben). Ein
+	Spektrum, das sich nicht lesen laesst, ist ein Fehler (vor dem ersten
+	Schreiben).
 	"""
-	spedatalist = []
+	from plotspe.core import energy_cal
+	entries = []
+	taken = set()
 	for i, spefile in enumerate(flnmlst):
-		try:
-			spedatalist.append(parse_file(spefile))
-		except:
-			pass
-	for i, flist in enumerate(spedatalist):
-		spedatalist[i].append(ensure_unique_filename(spedatalist[i][0] + '-hdtv.spc_cal'))
-		flist.append(ensure_unique_filename(spedatalist[i][0] + '-hdtv.spc_cal'))
-
-		koeff0, koeff1, koeff2 = _calibration_coeffs(spedatalist[i], as_str=True)
-		spedatalist[i].append(str(os.path.basename(spedatalist[i][-1])) + ': ' + koeff0 + '   ' + koeff1 + '   ' + koeff2)
-	# (A011 punkt 8: no debug prints of the names and calibration lines)
+		spe = parse_file(spefile)
+		if spe is None:
+			raise ValueError(Msg("msg.core.not_a_spectrum",
+								 name=os.path.basename(spefile)))
+		stem = _hdtv_base(spe[0], taken)
+		taken.add(stem)
+		if calibrations is None:
+			cal = energy_cal.resolve(spe)
+			cal = cal.koeff if cal.calibrated else None
+		else:
+			cal = calibrations[i]
+		koeff = None if cal is None else [str(float(k)) for k in cal]
+		if koeff is None and notes is not None:
+			notes.append(Msg("msg.core.hdtv_uncalibrated",
+							 name=os.path.basename(spe[0])))
+		entries.append((spe, stem, koeff))
+	cal_list = ''.join('%s: %s\n' % (os.path.basename(stem + '.spc'),
+									  '   '.join(koeff))
+					   for _spe, stem, koeff in entries if koeff is not None)
 	written = []
-	for i, element in enumerate(spedatalist):
-		# all calibrations, then the data of this spectrum
-		write_to_file(element[-2], ''.join(x[-1] + '\n' for x in spedatalist))
-		spc = ensure_unique_filename(spedatalist[i][0] + '-hdtv.spc')
-		write_to_file(spc, ''.join(str(c) + '\n' for c in spedatalist[i][9]))
-		written += [os.path.abspath(element[-2]), os.path.abspath(spc)]
+	for spe, stem, koeff in entries:
+		times = ''
+		try:
+			live, real = (format_seconds(seconds(t))
+						  for t in (spe[2] or '').split()[:2])
+			times = '# Real time %s seconds\n# Live time %s seconds\n' % (real, live)
+		except ValueError:
+			pass       # no $MEAS_TIM: only the counts
+		exts = ['.spc']
+		if cal_list:
+			write_to_file(stem + '.spc_cal', cal_list)
+			exts.insert(0, '.spc_cal')
+		write_to_file(stem + '.spc', ''.join(str(c) + '\n' for c in spe[9]) + times)
+		if koeff is not None:
+			write_to_file(stem + '.cal', ' '.join(koeff) + '\n')
+			exts.append('.cal')
+		written += [os.path.abspath(stem + ext) for ext in exts]
 	return written
 
 def csv_to_xlsx(csv_filename, xlsx_filename=None):

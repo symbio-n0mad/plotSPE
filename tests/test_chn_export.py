@@ -277,7 +277,8 @@ def test_existing_spe_survives_an_export_action(work, win_for):
     win._act_hdtv()
     assert _bytes(mine) == before
     with open(str(work / "minix.spe-hdtv.spc"), encoding="utf-8") as f:
-        assert f.read().split() == [str(c) for c in range(1, 9)]
+        assert [z for z in f.read().splitlines() if not z.startswith("#")] \
+            == [str(c) for c in range(1, 9)]
     assert win.statusBar().currentMessage() == (
         "HDTV export done · mini.spe differs from mini.CHN (older measurement?)"
         " — exported from new minix.spe")

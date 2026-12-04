@@ -209,11 +209,13 @@ Jede Zeile der Spektrenliste hat eine Spalte *Efficiency*: einen Divisor
 | Modus | Es gilt |
 |---|---|
 | Skalar | der Divisor der Zeile (unbrauchbar → 1, das Feld wird rot) |
-| Kurve | die **eigene** Kurve des Spektrums; sonst die **gemeinsame** Kurve; gibt es keine, der Divisor der Zeile – das Programm meldet es |
+| Kurve | die **eigene** Kurve des Spektrums; sonst die **gemeinsame** Kurve – die gefittete oder die gewählte eingebaute Vorgabe (unten); gibt es keine, der Divisor der Zeile – das Programm meldet es |
 
 Eine eigene oder gemeinsame Kurve entsteht im Effizienzdialog (*Analysis ›
-Efficiency curve…*, Ziel „this spectrum“ oder „shared“). `eff_var` und der
-gespeicherte Modus sind nur noch die Vorgabe für **neu geladene** Spektren.
+Efficiency curve…*, Ziel „this spectrum“ oder „shared“). Statt der gefitteten
+gemeinsamen Kurve lässt sich eine eingebaute Kurve wählen (*Shared curve*,
+Abschnitt Vorgegebene Kurven). `eff_var` und der gespeicherte Modus sind nur
+noch die Vorgabe für **neu geladene** Spektren; Standard ist *Scalar*.
 
 Wo die Effizienz eingeht: Plot, csv-Export und ROI-Rohsumme, Add/Subtract
 (beide Varianten), Excel-Export (mit eigenen Formeln) und die Spalte
@@ -225,3 +227,114 @@ Umsetzung
   Auflösungsstelle), `plotspe/gui_modern/driver.py:efficiency_divisors`,
   `plotspe/gui_modern/driver.py:efficiency_notes` (Meldung „curve mode, but
   there is no efficiency curve“).
+
+## Vorgegebene Kurven
+
+plotSPE bringt eine gemessene Effizienzkurve mit, die man wählen kann, ohne
+Stützstellen einzugeben (seit A044): **„Danieles efficiency“** (Schlüssel
+`daniele`). Ge(Li)-Detektor, kalibriert mit Punktquellen Am-241, Ba-133,
+Cs-137 und Eu-152, je 300 s gemessen; die Aktivitäten zum Referenzdatum
+(1.6.1975, Eu-152 1.1.1978) sind auf den Messtag (18.7.2024) zerfallskorrigiert.
+
+$$
+\varepsilon_i = \frac{R_i}{I_{\gamma,i}\, A(t)},\qquad
+R_i = \frac{N_\mathrm{brutto} - N_\mathrm{Untergrund}}{300\ \mathrm{s}},\qquad
+A(t) = A_0\, e^{-\lambda t}
+$$ (ef-vorgabe-punkt)
+
+Erklärung
+: $R_i$ Netto-Zählrate der Linie (Untergrund abgezogen), $I_{\gamma,i}$
+  Emissionswahrscheinlichkeit, $A_0$ Aktivität zum Referenzdatum, $\lambda$
+  Zerfallskonstante, $t$ Zeit bis zur Messung. Die zwölf Linien zwischen
+  121,78 und 1408 keV bilden die Kurve. Drei Werte derselben Auswertung
+  (59,54 keV Am-241, 80,99 und 160,61 keV Ba-133) hat die Auswertung selbst
+  weggelassen – sie gehören **nicht** zur Kurve. Die Punkte haben keine
+  Unsicherheiten: der Fit ist ungewichtet, die Kurve hat **kein** Band
+  ({eq}`ef-band`).
+
+Umsetzung
+: Die Punkte und die Koeffizienten stehen als Konstanten in
+  `plotspe/core/efficiency_presets.py:DANIELE`; ein Test rechnet die Punkte aus
+  den Rohwerten nach und fittet sie mit
+  `plotspe/core/efficiency.py:fit_efficiency` neu (Ergebnis = Konstanten).
+
+% beispiel: ef-vorgabe-punkt
+Beispiel
+: Cs-137, 661,657 keV: 1255081 Counts brutto, 5 Untergrund, also
+  $R$ = 4183,587 s⁻¹; $A_0$ = 11,66 µCi, also $A_0$ = 431420 Bq,
+  $\lambda$ = 7,3·10⁻¹⁰ s⁻¹, $t$ = 1550448000 s, also
+  $A(t)$ = 139108,6 Bq; mit $I_\gamma$ = 0,851 wird
+  $\varepsilon$ = 0,035340.
+
+% beispiel: ef-vorgabe-punkte
+Beispiel
+: Die zwölf Stützstellen und ihre Residuen $r_i$ (Log-Raum) im Fit 2. Grades:
+
+  | $E_i$ / keV | Quelle | $\varepsilon_i$ | Residuum $r_i$ |
+  |---|---|---|---|
+  | 121,78 | Eu-152 | 0,1511 | 0,019 |
+  | 244,6974 | Eu-152 | 0,0880 | -0,090 |
+  | 276,399 | Ba-133 | 0,0910 | 0,035 |
+  | 302,85 | Ba-133 | 0,0819 | 0,001 |
+  | 356,0129 | Ba-133 | 0,0669 | -0,069 |
+  | 383,8485 | Ba-133 | 0,0781 | 0,150 |
+  | 661,657 | Cs-137 | 0,0353 | -0,122 |
+  | 867,38 | Eu-152 | 0,0321 | 0,077 |
+  | 964,057 | Eu-152 | 0,0217 | -0,193 |
+  | 1085,837 | Eu-152 | 0,0321 | 0,336 |
+  | 1112,076 | Eu-152 | 0,0215 | -0,033 |
+  | 1408 | Eu-152 | 0,0149 | -0,111 |
+
+  Die Punkte streuen um etwa 16 % um die Kurve (am stärksten 1085,837 keV,
+  +40 %) – das ist die Genauigkeit dieser Kurve.
+
+% beispiel: ef-vorgabe-grad
+Beispiel
+: Gewählt ist Grad 2: Vergleich der Grade 1 bis 4 über dieselben zwölf
+  Punkte – Reststreuung $s = \sqrt{\chi^2/\nu}$ im Log-Raum, AIC und BIC
+  ($n \ln(\chi^2/n) + 2k$ bzw. $+ k \ln n$, $k$ = Zahl der Koeffizienten) und
+  der Vorhersagefehler, wenn man jeden Punkt einmal weglässt (LOO, rms im
+  Log-Raum):
+
+  | Grad | $s$ | AIC | BIC | LOO |
+  |---|---|---|---|---|
+  | 1 | 0,172 | -40,4 | -39,5 | 0,197 |
+  | 2 | 0,157 | -41,9 | -40,5 | 0,175 |
+  | 3 | 0,165 | -40,1 | -38,1 | 0,205 |
+  | 4 | 0,176 | -38,1 | -35,7 | 1,417 |
+
+  Grad 2 ist in allen vier Spalten am besten. Grad 1 (eine Gerade im
+  log-log-Bild) verfehlt die Krümmung bei kleinen Energien, Grad 3 und 4
+  folgen nur der Streuung (Grad 4, die Vorgabe des Fit-Dialogs, sagt einen
+  weggelassenen Punkt sehr schlecht vorher).
+
+% beispiel: ef-vorgabe-kurve
+Beispiel
+: Die Kurve ({eq}`ef-modell`, Grad 2): $b_0$ = -3,112047, $b_1$ = 1,008836,
+  $b_2$ = -0,157912; gültig von 121,78 keV bis 1408 keV.
+  $\varepsilon$(661,657 keV) = 0,039918, $\varepsilon$(1332,492 keV) =
+  0,017809. Bei 59,54 keV gibt sie keinen Wert (erzwungen extrapoliert
+  0,1966 – der weggelassene Messwert war 0,0810).
+
+So wird sie benutzt: im Hauptfenster im Kasten *Analysis* unter
+*Efficiency for new spectra* die Zeile *Shared curve* auf „Preset: Danieles
+efficiency“ stellen (Standard bleibt *Fitted curve*), dann *Curve* und
+*Apply to all* – oder im Effizienzdialog dieselbe Auswahl. Die Kurve gilt für
+jedes Spektrum im Kurvenmodus **ohne eigene** Kurve; eine eigene Kurve bleibt
+unberührt, die gefittete gemeinsame Kurve bleibt gespeichert und gilt wieder,
+sobald *Fitted curve* gewählt ist. Gespeichert (Konfiguration, Sitzung) wird
+der Schlüssel **und** die Kurve mit ihren Koeffizienten (`efficiency` →
+`preset`); geladen wird mit den gespeicherten Koeffizienten, eine spätere
+Änderung der Vorgabe ändert also keine gespeicherte Auswertung. *Load preset
+points* im Effizienzdialog übernimmt die zwölf Punkte samt Grad in die Tabelle
+– so wird dieselbe Kurve die eigene Kurve eines Spektrums. Ohne Fenster:
+Kommandozeile `--efficiency-preset daniele` (Kapitel {doc}`kommandozeile`),
+Automatik über den Schlüssel `preset` (Kapitel {doc}`automatik`).
+
+Umsetzung
+: `plotspe/core/efficiency_presets.py:selection` (was gespeichert wird),
+  `plotspe/core/efficiency_presets.py:curve_of` (gespeicherte Koeffizienten
+  vor der Tabelle), `plotspe/gui_modern/driver.py:resolve_efficiency` (eigene
+  Kurve, sonst Vorgabe, sonst gefittete Kurve),
+  `plotspe/gui_modern/app.py:ModernWindow._on_eff_source_change`,
+  `plotspe/gui_modern/calibration_ui.py:EfficiencyDialog._load_preset`.

@@ -70,7 +70,7 @@ from plotspe.core.calibrate import (
 from plotspe.core.efficiency import (
     EffPoint, EfficiencyError, fit_efficiency, efficiency_points_from_rois,
 )
-from plotspe.core import filetypes, nuclides
+from plotspe.core import efficiency_presets, filetypes, nuclides
 
 from . import driver
 from .theme import palette
@@ -727,6 +727,17 @@ class EfficiencyDialog(QDialog):
         self.target_combo.currentIndexChanged.connect(self._on_target_change)
         trow.addWidget(self.target_combo)
         trow.addStretch(1)
+        # A044: the shared curve — the fitted one or a built-in preset (the
+        # same choice as "Shared curve" in the main window)
+        trow.addWidget(QLabel(tr("dialog.efficiency.source")))
+        self.source_combo = QComboBox()
+        self.source_combo.addItem(tr("main.eff_source_fitted"), "")
+        for key, preset in efficiency_presets.PRESETS.items():
+            self.source_combo.addItem(
+                tr("main.eff_source_preset", name=preset.name), key)
+        self._sync_source_combo()
+        self.source_combo.currentIndexChanged.connect(self._on_source_change)
+        trow.addWidget(self.source_combo)
         root.addLayout(trow)
 
         mid = QHBoxLayout()
@@ -749,6 +760,20 @@ class EfficiencyDialog(QDialog):
         prow.addWidget(csv_b)
         prow.addStretch(1)
         pv.addLayout(prow)
+        # A044: the support points of a built-in preset as a source of points
+        lrow = QHBoxLayout()
+        self.preset_combo = QComboBox()
+        for key, preset in efficiency_presets.PRESETS.items():
+            self.preset_combo.addItem(
+                tr("main.eff_source_preset", name=preset.name), key)
+        lrow.addWidget(self.preset_combo)
+        load_p = QPushButton(tr("dialog.efficiency.load_preset"))
+        load_p.setToolTip(tr("dialog.efficiency.load_preset_tip"))
+        load_p.clicked.connect(self._load_preset)
+        self.load_preset_btn = load_p
+        lrow.addWidget(load_p)
+        lrow.addStretch(1)
+        pv.addLayout(lrow)
 
         roi_g = QGroupBox(tr("dialog.efficiency.from_rois_group"))
         rg = QGridLayout(roi_g)
@@ -843,6 +868,51 @@ class EfficiencyDialog(QDialog):
         if self.target() == self.TARGET_OWN:
             return self.state.own_efficiency_points(self._target_path())
         return self.state.efficiency.get("points") or []
+
+    # ------------------------------------------------- A044: shared curve
+    def _sync_source_combo(self):
+        """Show the stored choice of the shared curve; a preset this version
+        does not know gets its own item (as in the main window)."""
+        key = efficiency_presets.name_of(self.state.efficiency_preset())
+        known = efficiency_presets.PRESETS.get(key.lower())
+        key = known.key if known is not None else key
+        idx = self.source_combo.findData(key)
+        if idx < 0:
+            self.source_combo.addItem(tr("main.eff_source_preset", name=key), key)
+            idx = self.source_combo.count() - 1
+        self.source_combo.blockSignals(True)
+        self.source_combo.setCurrentIndex(idx)
+        self.source_combo.blockSignals(False)
+
+    def _on_source_change(self, *_):
+        """The shared curve becomes the chosen preset (stored with its
+        coefficients) or the fitted curve again; the fitted curve and its
+        points stay stored."""
+        key = self.source_combo.currentData() or None
+        if key is not None and key.lower() not in efficiency_presets.PRESETS:
+            self.state.efficiency["preset"] = {"name": key}
+        else:
+            self.state.set_efficiency_preset(key)
+        curve = efficiency_presets.curve_of(self.state.efficiency_preset()) \
+            if key else None
+        if curve is not None:
+            self._say(tr("dialog.efficiency.preset_chosen",
+                         name=efficiency_presets.display_name(key),
+                         e_min=curve.e_min_kev, e_max=curve.e_max_kev))
+        else:
+            self._say(tr("dialog.efficiency.fitted_chosen"))
+        self._on_applied()
+
+    def _load_preset(self):
+        """Put the support points of the preset of the list into the table,
+        set its degree and fit — Apply then stores that very curve for the
+        target (the coefficients are those of the preset)."""
+        preset = efficiency_presets.get(self.preset_combo.currentData())
+        self._load_points(self._point_dicts(preset.points))
+        self.degree_combo.setCurrentText(str(preset.degree))
+        self._run_fit()
+        self._say(tr("dialog.efficiency.preset_loaded", count=len(preset.points),
+                     name=preset.name, degree=preset.degree))
 
     def _on_target_change(self, *_):
         self._fit = None
@@ -1058,9 +1128,16 @@ class EfficiencyDialog(QDialog):
             users = [r for r in self.state.rows if r.eff_mode == "curve"
                      and self.state.own_efficiency_curve_dict(r.file_path)
                      is None]
-            self._say(tr("dialog.efficiency.shared_stored_one"
-                         if len(users) == 1 else
-                         "dialog.efficiency.shared_stored") % len(users))
+            said = (tr("dialog.efficiency.shared_stored_one"
+                       if len(users) == 1 else
+                       "dialog.efficiency.shared_stored") % len(users))
+            # A044: applying a fitted shared curve makes it THE shared curve
+            # (a preset chosen before is no longer used — said so)
+            if self.state.efficiency_preset():
+                self.state.set_efficiency_preset(None)
+                self._sync_source_combo()
+                said += tr("dialog.efficiency.shared_switched")
+            self._say(said)
         self._update_remove_btn()
         self._on_applied()
 

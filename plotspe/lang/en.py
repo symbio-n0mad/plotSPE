@@ -367,6 +367,19 @@ TEXTS = {
     "main.eff_apply": "Apply to all",
     "main.eff_apply_tip": (
         "Write this efficiency value and mode into every spectrum row"),
+    # A044: the shared curve — fitted, or a built-in preset
+    "main.eff_source_label": "Shared curve",
+    "main.eff_source_fitted": "Fitted curve",
+    "main.eff_source_preset": "Preset: {name}",
+    "main.eff_source_tip": (
+        "The curve of every spectrum in curve mode without a curve of its "
+        "own: the curve fitted in Analysis › Efficiency curve…, or a "
+        "built-in preset (stored with its coefficients)."),
+    "main.eff_source_info": (
+        "degree {degree}, {e_min:g}–{e_max:g} keV"),
+    "main.eff_source_info_tip": (
+        "{name}: {description}. Valid from {e_min:g} to {e_max:g} keV — "
+        "channels outside stay uncorrected."),
     # --- Main window: preview (A039)
     "main.preview_placeholder": "Preview will appear here.",
     "main.fullscreen_tip": "Full screen (F11)",
@@ -686,6 +699,21 @@ TEXTS = {
     "dialog.efficiency.target_shared": (
         "shared (all spectra without their own curve)"),
     "dialog.efficiency.points": "Support points",
+    "dialog.efficiency.source": "Shared curve",
+    "dialog.efficiency.load_preset": "Load preset points",
+    "dialog.efficiency.load_preset_tip": (
+        "Put the support points of the chosen preset into the table and "
+        "set its degree — Fit/Apply then stores the same curve for the "
+        "target (e.g. as this spectrum's own curve)."),
+    "dialog.efficiency.preset_loaded": (
+        "{count} points of {name} loaded (degree {degree}) — Apply stores "
+        "the curve for the target."),
+    "dialog.efficiency.preset_chosen": (
+        "Shared curve: {name} ({e_min:g}–{e_max:g} keV)."),
+    "dialog.efficiency.fitted_chosen": "Shared curve: the fitted curve.",
+    "dialog.efficiency.shared_switched": (
+        " The fitted curve is the shared curve again (instead of the "
+        "preset)."),
     "dialog.efficiency.import_csv": "Import CSV…",
     "dialog.efficiency.import_csv_tip": (
         "2-3 columns per line: energy [keV], efficiency[, σ] — comma, "
@@ -1002,8 +1030,9 @@ TEXTS = {
         "without this window. %s"),
     "dialog.automation.hint_mode": (
         "Automation armed: \"%s\". It runs without this window when plotSPE "
-        "is started with spectrum files: drag .spe or .chn files onto the "
-        "program icon (a .json dragged along brings its own action). %s"),
+        "is started with spectrum files: drag .spe or .chn files (or a "
+        "folder of them) onto the program icon (a .json dragged along brings "
+        "its own action). %s"),
     "dialog.automation.hint_none": (
         "Automation runs an action without this window: choose it here, "
         "close plotSPE (the choice is saved), then start plotSPE with files: "
@@ -1024,6 +1053,7 @@ TEXTS = {
     "dialog.files.csv": "CSV files",
     "dialog.files.chn": "ORTEC .chn spectra",
     "dialog.files.spe": "Maestro .spe spectra",
+    "dialog.files.text": "Text spectra",
     "dialog.files.and": " and ",
     "dialog.files.all": "All files",
     "dialog.files.plot_pdf": "PDF (*.pdf)",
@@ -1123,6 +1153,9 @@ TEXTS = {
     "msg.win.metadata_shown": "Metadata shown",
     "msg.win.metadata_saved": "Saved metadata → %s",
     "msg.win.hdtv_done": "HDTV export done",
+    "msg.win.own_exports_skipped": (
+        "%d HDTV export(s) of plotSPE left out — the spectrum they were made "
+        "from lies beside them: %s"),
     "msg.win.csv_title": "Export csv",
     "msg.win.csv_question": (
         "Export all spectra as .csv (channel, energy, counts, "
@@ -1214,6 +1247,13 @@ TEXTS = {
         "Efficiency %r is not a positive number — not applied"),
     "msg.win.efficiency_applied": (
         "Efficiency %s (%s) applied to all %d spectra"),
+    "msg.win.efficiency_preset_chosen": (
+        "Shared efficiency curve: {name} (degree {degree}, valid "
+        "{e_min:g}–{e_max:g} keV, channels outside stay uncorrected) — "
+        "for every spectrum in curve mode without a curve of its own"),
+    "msg.win.efficiency_fitted_chosen": (
+        "Shared efficiency curve: the fitted curve (Analysis › Efficiency "
+        "curve…)"),
     "msg.win.marker_first": "Set the marker on a peak first",
     "msg.win.fit_failed": "Could not fit: %s",
     "msg.win.no_roi_decay": (
@@ -1243,6 +1283,7 @@ TEXTS = {
     "msg.core.eff_scalar_one": "scalar 1, no curve",
     "msg.core.eff_unknown": "unknown ({why})",
     "msg.core.eff_scalar": "scalar {value}",
+    "msg.core.eff_preset_curve": "preset curve {name}",
     "msg.core.override_unused": "Calibration override of %s not used: %s",
     "msg.core.cal_needs_k0_k1": "a calibration needs at least k0 k1",
     "msg.core.not_saved_unread": (
@@ -1352,6 +1393,11 @@ TEXTS = {
     "msg.core.eff.activity": "activity_bq must be > 0",
     "msg.core.eff.live_time": "live_time_s must be > 0",
     "msg.core.eff.no_lines": "nuclide_lines is empty",
+    "msg.core.eff.preset_unknown": (
+        "unknown efficiency preset {name!r} (known: {known})"),
+    "msg.core.eff.preset.daniele.description": (
+        "Ge(Li) detector, measured with Am-241, Ba-133, Cs-137 and Eu-152 "
+        "(12 lines, 121.78–1408 keV); log-log curve refitted (A044)"),
     "msg.core.auto.no_rebin_factor": (
         "no rebin factor set (setting \"rebin_factor\" - Spectra > Rebin… or "
         "Settings > Automation at start… store it)"),
@@ -1445,6 +1491,33 @@ TEXTS = {
     "msg.core.cal.not_applicable": (
         "a calibration of degree {degree} cannot be applied - at most "
         "quadratic (k0 k1 k2)"),
+    "msg.core.textspec.no_calibration": (
+        "{name}: no energy calibration (neither {par} nor an entry in {cal}) "
+        "— shown over channels"),
+    "msg.core.textspec.par_unreadable": (
+        "{name}: {par} holds no coefficients — no energy calibration"),
+    "msg.core.textspec.par_channels": (
+        "{name}: {par} gives no energy unit — no energy calibration"),
+    "msg.core.textspec.par_unit": (
+        "{name}: the calibration in {par} is in {unit}, not keV — not used"),
+    "msg.core.textspec.degree": (
+        "{name}: a calibration of degree {degree} is not used (at most "
+        "quadratic)"),
+    "msg.core.textspec.no_times": (
+        "{name}: no live/real time in the file (\"# Live time … seconds\") "
+        "— 0 s is used"),
+    "msg.core.textspec.no_live": (
+        "{name}: live time missing in the file — the real time ({seconds} s) "
+        "is used for both (dead time 0)"),
+    "msg.core.textspec.no_real": (
+        "{name}: real time missing in the file — the live time ({seconds} s) "
+        "is used for both (dead time 0)"),
+    "msg.core.hdtv_uncalibrated": (
+        "{name}: no energy calibration — exported without one (no line in "
+        "the calibration list, no .cal)"),
+    "msg.core.textspec.decimals": (
+        "{name}: {n} channel contents are no whole numbers — kept as "
+        "decimals; Add, Subtract and Rebin round their results"),
     "msg.core.chn.used_existing": "Used existing {name}",
     "msg.core.chn.created": "Created {name}",
     "msg.core.chn.differs": "{twin} differs from {chn} (older measurement?)",
@@ -1498,6 +1571,7 @@ TEXTS = {
     "msg.console.subtract_too_few": (
         "Auto subtract: need at least two spectra."),
     "msg.console.saved": "File successfully saved as: %s",
+    "msg.console.own_export_skipped": "skipped: %s (export of %s)",
     "msg.console.nothing_written": "%s: %s - nothing written.",
     "msg.console.batch_summary": (
         "%s: %d spectra, %d rows (found %d, not found %d, other %d)"),
@@ -1544,11 +1618,10 @@ TEXTS = {
         "the run had nothing to write (e.g. every spectrum skipped, no ROI "
         "with a known nuclide); nothing is written"),
     "cli.epilog": (
-        "Every command takes .spe/.sep/.chn files; convert, rebin, "
-        "calibrate,\nfind-peaks, evaluate and decay also take folders (all "
-        "spectra directly in them).\nNothing is ever overwritten; every "
-        "written file is printed.\n\nexit codes:\n"),
-    "cli.inputs": "spectrum files (.spe, .sep, .chn)",
+        "Every command takes .spe/.sep/.chn files and text spectra, and "
+        "folders\n(all spectra directly in them, without plotSPE's own HDTV "
+        "exports).\nNothing is ever overwritten; every written file is "
+        "printed.\n\nexit codes:\n"),
     "cli.inputs_folders": "spectrum files (.spe, .sep, .chn) or folders",
     "cli.config": (
         "take settings, spectrum rows and extras (ROIs, calibration, "
@@ -1564,6 +1637,8 @@ TEXTS = {
     "cli.efficiency": (
         "efficiency of every spectrum (a divisor > 0); default: 1 or the "
         "rows of --config"),
+    "cli.efficiency_preset": (
+        "built-in efficiency curve for every spectrum (curve mode): {known}"),
     "cli.divide_livetime": "divide by the live time (count rates)",
     "cli.description": (
         "plotSPE on the command line: plot, convert, combine, evaluate and "
@@ -1626,9 +1701,6 @@ TEXTS = {
     "cli.target": (
         "target time (required unless --config stores one per spectrum)"),
     "cli.no_such_input": "%s: no such file or folder",
-    "cli.folder_not_taken": (
-        "%s is a folder; only convert, rebin, calibrate, find-peaks, "
-        "evaluate and decay take folders"),
     "cli.is_config": "%s is a configuration; pass it with --config",
     "cli.not_a_spectrum": "%s is not a spectrum file (.spe, .sep, .chn)",
     "cli.no_spectra": "no spectrum files in %s",
@@ -1640,6 +1712,9 @@ TEXTS = {
     "cli.no_numbers": "%s: no numbers given",
     "cli.output_empty": "--output: the name is empty",
     "cli.efficiency_invalid": "--efficiency %s: not a number > 0",
+    "cli.efficiency_preset_error": "--efficiency-preset: %s",
+    "cli.efficiency_preset_problem": (
+        "the efficiency preset of --config cannot be used: %s"),
     "cli.evaluate_error": "evaluate: %s",
     "cli.too_few": "%s needs at least two spectra",
     "cli.no_target": "no target time: give --target 'YYYY-MM-DD HH:MM:SS'",

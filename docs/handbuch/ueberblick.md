@@ -28,6 +28,24 @@ Zählwerte), `$ROI`, `$ENER_FIT`, `$MCA_CAL`, `$SHAPE_CAL` usw. Eine
 übersetzt (`plotspe/core/chn.py:spe_lines`), sodass jeder Leser nur das eine
 Format kennt; die einzige Lesestelle ist `plotspe/core/fsutil.py:read_text_lines`.
 
+Ebenso ein **Textspektrum** (A045, `plotspe/core/textspec.py:spe_lines`): eine
+Zahl je Zeile (Kanal 0, 1, …), Kommentare mit `#`, `!` oder `//`, mindestens
+16 Kanäle – weniger nur, wenn die Kalibrierliste `<name>_cal` die Datei nennt
+oder sie wie der HDTV-Export `*-hdtv.spc` heißt und eine Zeitzeile trägt
+(A048: so liest sich auch der Export eines kurzen Spektrums wieder). Die Zeiten
+stehen in Kommentaren `# Live time 300.000 seconds` und
+`# Real time 338.210 seconds` (mit Nachkommastellen übernommen; fehlt eine der
+beiden, gilt die vorhandene für beide – Totzeit 0, mit Hinweis –, fehlen beide,
+0 s mit Hinweis), die
+Kalibrierung in der Nachbardatei `<name>_par` (Zeile 1 `c0 c1 c2`, Zeile 2 die
+Einheit `Energy [keV]`; ohne keV-Einheit unkalibriert) oder, ohne `_par`, in
+der HDTV-Kalibrierliste `<name>_cal` (Zeile `<name>: c0 c1 c2`). Als Spektrum
+gilt eine solche Datei nur, wenn ihr Inhalt so aussieht **und** sie ein `_par`
+neben sich hat oder auf `.spc`, `.txt` oder `.asc` endet; die `_par`-Dateien
+selbst sind nie Spektren (`plotspe/core/filetypes.py:is_text_spectrum`).
+Ganzzahlige Zählwerte (`12.000`) werden ganze Zahlen; andere bleiben
+Dezimalzahlen, Add, Subtract und Rebin runden erst ihr Ergebnis.
+
 Gelesen wird mit `plotspe/core/spe.py:parse_file`. Das Ergebnis ist eine Liste,
 deren Plätze das ganze Programm benutzt:
 

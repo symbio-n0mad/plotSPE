@@ -125,10 +125,11 @@ def _epilog():
     return tr("cli.epilog") + codes
 
 
-def _inputs(sp, folders):
+def _inputs(sp):
+    # every command takes folders (A048)
     sp.add_argument(
-        "inputs", nargs="+", metavar="FILE_OR_FOLDER" if folders else "FILE",
-        help=tr("cli.inputs_folders" if folders else "cli.inputs"))
+        "inputs", nargs="+", metavar="FILE_OR_FOLDER",
+        help=tr("cli.inputs_folders"))
     sp.add_argument("--config", metavar="JSON", help=tr("cli.config"))
     sp.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                     help=tr("cli.set"))
@@ -139,8 +140,22 @@ def _output(sp, what):
                     help=tr("cli.output") % what)
 
 
-def _efficiency(sp):
-    sp.add_argument("--efficiency", metavar="E", help=tr("cli.efficiency"))
+#: the keys of the built-in efficiency curves (A044) for the help text —
+#: the same as ``plotspe.core.efficiency_presets.PRESETS`` (a test checks),
+#: written out here so the help loads nothing of the program's core
+EFFICIENCY_PRESETS = ("daniele",)
+
+
+def _efficiency(sp, scalar=True):
+    """``--efficiency`` (a scalar divisor) and/or ``--efficiency-preset`` (a
+    built-in curve, A044) — not both at once."""
+    where = sp.add_mutually_exclusive_group() if scalar else sp
+    if scalar:
+        where.add_argument("--efficiency", metavar="E",
+                           help=tr("cli.efficiency"))
+    where.add_argument("--efficiency-preset", metavar="NAME",
+                       help=tr("cli.efficiency_preset",
+                               known=", ".join(EFFICIENCY_PRESETS)))
 
 
 def _livetime(sp):
@@ -148,9 +163,9 @@ def _livetime(sp):
                     help=tr("cli.divide_livetime"))
 
 
-def _command(sub, name, help_text, folders=False):
+def _command(sub, name, help_text):
     sp = sub.add_parser(name, help=help_text, description=help_text)
-    _inputs(sp, folders)
+    _inputs(sp)
     return sp
 
 
@@ -212,7 +227,7 @@ def build_parser():
     _efficiency(sp)
     _livetime(sp)
 
-    sp = _command(sub, "convert", tr("cli.convert"), folders=True)
+    sp = _command(sub, "convert", tr("cli.convert"))
     sp.set_defaults(cmd="convert")
 
     for name, key in (("add", "cli.add"), ("subtract", "cli.subtract")):
@@ -226,11 +241,11 @@ def build_parser():
             sp.add_argument("--keep-negatives", action="store_true",
                             help=tr("cli.keep_negatives"))
 
-    sp = _command(sub, "rebin", tr("cli.rebin"), folders=True)
+    sp = _command(sub, "rebin", tr("cli.rebin"))
     sp.set_defaults(cmd="rebin")
     sp.add_argument("--factor", metavar="K", help=tr("cli.factor"))
 
-    sp = _command(sub, "calibrate", tr("cli.calibrate"), folders=True)
+    sp = _command(sub, "calibrate", tr("cli.calibrate"))
     sp.set_defaults(cmd="calibrate")
     sp.add_argument("--coefficients", metavar="K0,K1[,K2]",
                     help=tr("cli.coefficients"))
@@ -241,7 +256,7 @@ def build_parser():
     _efficiency(sp)
     _livetime(sp)
 
-    sp = _command(sub, "find-peaks", tr("cli.find_peaks"), folders=True)
+    sp = _command(sub, "find-peaks", tr("cli.find_peaks"))
     sp.set_defaults(cmd="find-peaks")
     sp.add_argument("--fwhm", metavar="CHANNELS", help=tr("cli.fwhm_channels"))
     sp.add_argument("--threshold", metavar="SIGMA", help=tr("cli.threshold"))
@@ -252,7 +267,7 @@ def build_parser():
     ev.required = True
     for name, key in (("peaks", "cli.evaluate_peaks"),
                       ("rois", "cli.evaluate_rois")):
-        sp = _command(ev, name, tr(key), folders=True)
+        sp = _command(ev, name, tr(key))
         sp.set_defaults(cmd="evaluate " + name)
         if name == "peaks":
             sp.add_argument("--energies", metavar="E1,E2,...",
@@ -266,10 +281,11 @@ def build_parser():
         sp.add_argument("--format", choices=("txt", "xlsx"),
                         help=tr("cli.table_format"))
 
-    sp = _command(sub, "decay", tr("cli.decay"), folders=True)
+    sp = _command(sub, "decay", tr("cli.decay"))
     sp.set_defaults(cmd="decay")
     sp.add_argument("--target", metavar="'YYYY-MM-DD HH:MM:SS'",
                     help=tr("cli.target"))
+    _efficiency(sp, scalar=False)
     return parser
 
 
@@ -380,18 +396,16 @@ def mode_of(args):
 # running a command
 # --------------------------------------------------------------------------- #
 def _spectra(inputs, mode):
-    """The spectrum paths of *inputs* (folders expanded for the modes that
-    take folders, like the automation). Raises UsageError for a missing
-    input, a folder where none is taken, or a file that is no spectrum."""
+    """The spectrum paths of *inputs* (folders expanded like in the
+    automation: every command takes folders, A048). Raises UsageError for
+    a missing input or a file that is no spectrum."""
     import plotSPE
     from plotspe.core import filetypes
-    takes_folders = mode in plotSPE.FOLDER_MODE_KINDS
     for path in inputs:
         if not os.path.exists(path):
             raise UsageError(tr("cli.no_such_input") % path)
         if os.path.isdir(path):
-            if not takes_folders:
-                raise UsageError(tr("cli.folder_not_taken") % path)
+            continue
         elif filetypes.is_config(path):
             raise UsageError(tr("cli.is_config") % path)
         elif not filetypes.is_spectrum(path):
@@ -517,12 +531,32 @@ _OPTION_OF = {"Auto rebin": "--factor K",
               "Auto decay correction": "--target 'YYYY-MM-DD HH:MM:SS'"}
 
 
+def _use_preset(state, name):
+    """``--efficiency-preset NAME`` (A044): the built-in curve becomes the
+    shared curve and every spectrum is corrected in curve mode (its divisor
+    stays as the fallback) — what the window's "Shared curve" and "Apply to
+    all" with Curve store. A spectrum with its own curve (from --config)
+    keeps it. An unknown name is a wrong call."""
+    from plotspe.core.efficiency import EfficiencyError
+    try:
+        state.set_efficiency_preset(name)
+    except EfficiencyError as exc:
+        raise UsageError(tr("cli.efficiency_preset_error") % shown(exc)) \
+            from None
+    state.set_efficiency_mode("curve")
+    for row in state.rows:
+        row.eff_mode = "curve"
+
+
 def _check(mode, state, spectra):
     """A required parameter of *mode* that is missing or unusable: raise
     UsageError (the same readers as the automation, before anything is
     written)."""
     from plotspe import automation
     from plotspe.core import auto_outputs
+    problem = automation.efficiency_problem(state, mode)
+    if problem is not None:
+        raise UsageError(tr("cli.efficiency_preset_problem") % shown(problem))
     try:
         if mode.startswith(("Auto add", "Auto subtract")) and len(spectra) < 2:
             raise UsageError(tr("cli.too_few") % mode)
@@ -619,6 +653,8 @@ def run(args):
         state = automation.state_for_run(spectra, config1, config2, extras)
         if getattr(args, "efficiency", None) is not None:
             state.apply_efficiency_to_all(args.efficiency, "scalar")
+        if getattr(args, "efficiency_preset", None) is not None:
+            _use_preset(state, args.efficiency_preset)
         if getattr(args, "coefficients", None) is not None:
             coeffs = _numbers(args.coefficients, "--coefficients")
             for path in spectra:

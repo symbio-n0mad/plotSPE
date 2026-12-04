@@ -362,6 +362,84 @@ def b_ef_teilen(tmp_path):
     return [de(skalar, 1), liste(je_kanal)]
 
 
+# --- Vorgegebene Kurven (A044) ---------------------------------------------- #
+def _vorgabe():
+    from plotspe.core import efficiency_presets
+    return efficiency_presets.DANIELE
+
+
+def _keV(e):
+    return ("%.4f" % e).rstrip("0").rstrip(".").replace(".", ",")
+
+
+@beispiel
+def b_ef_vorgabe_punkt(tmp_path):
+    import math
+    a0, lam, t = 11.66e-6 * 3.7e10, 7.3e-10, 1550448000
+    rate = (1255081 - 5) / 300.0
+    a_t = a0 * math.exp(-lam * t)
+    eps = rate / (0.851 * a_t)
+    (punkt,) = [p for p in _vorgabe().points if p.energy_kev == 661.657]
+    assert eps == pytest.approx(punkt.efficiency, rel=1e-12)
+    return ["$R$ = " + de(rate, 3), "$A_0$ = %d Bq" % round(a0),
+            "$A(t)$ = " + de(a_t, 1) + " Bq", "$\\varepsilon$ = " + de(eps, 6)]
+
+
+@beispiel
+def b_ef_vorgabe_punkte(tmp_path):
+    from plotspe.core.efficiency import fit_efficiency
+    vorgabe = _vorgabe()
+    kurve = fit_efficiency(vorgabe.points, degree=vorgabe.degree)
+    zeilen = ["| %s | %s | %s | %s |" % (_keV(p.energy_kev), p.label.split()[0],
+                                        de(p.efficiency, 4), de(r.residual_log, 3))
+              for p, r in zip(vorgabe.points, kurve.residuals)]
+    assert len(zeilen) == 12
+    import math
+    s = math.sqrt(kurve.chi2 / kurve.ndf)
+    groesst = max(kurve.residuals, key=lambda r: abs(r.residual_log))
+    return zeilen + ["etwa %d %%" % round(100 * s),
+                     "%s keV, +%d %%" % (_keV(groesst.energy_kev),
+                                         round(100 * math.expm1(groesst.residual_log)))]
+
+
+@beispiel
+def b_ef_vorgabe_grad(tmp_path):
+    import math
+    from plotspe.core.efficiency import fit_efficiency
+    vorgabe = _vorgabe()
+    punkte, n = list(vorgabe.points), len(vorgabe.points)
+    zeilen, aic = [], {}
+    for grad in range(1, 5):
+        k = grad + 1
+        kurve = fit_efficiency(punkte, degree=grad)
+        rss = kurve.chi2
+        aic[grad] = n * math.log(rss / n) + 2 * k
+        bic = n * math.log(rss / n) + k * math.log(n)
+        fehler = 0.0
+        for i, p in enumerate(punkte):
+            rest = fit_efficiency(punkte[:i] + punkte[i + 1:], degree=grad)
+            fehler += (math.log(p.efficiency) - math.log(
+                rest.eval(p.energy_kev, extrapolate=True))) ** 2
+        zeilen.append("| %d | %s | %s | %s | %s |" % (
+            grad, de(math.sqrt(rss / kurve.ndf), 3), de(aic[grad], 1),
+            de(bic, 1), de(math.sqrt(fehler / n), 3)))
+    assert min(aic, key=aic.get) == vorgabe.degree == 2
+    return zeilen + ["Gewählt ist Grad %d" % vorgabe.degree]
+
+
+@beispiel
+def b_ef_vorgabe_kurve(tmp_path):
+    kurve = _vorgabe().curve()
+    assert kurve.eval(59.54) is None
+    (weg,) = [p for p in _vorgabe().excluded if p.energy_kev == 59.54]
+    return (["$b_%d$ = %s" % (i, de(v, 6)) for i, v in enumerate(kurve.coeffs)]
+            + ["von %s keV bis %s keV" % (_keV(kurve.e_min_kev), _keV(kurve.e_max_kev)),
+               "(661,657 keV) = " + de(kurve.eval(661.657), 6),
+               "(1332,492 keV) = " + de(kurve.eval(1332.492), 6),
+               de(kurve.eval(59.54, extrapolate=True), 4),
+               "Messwert war " + de(weg.efficiency, 4)])
+
+
 # --- Rebinning --------------------------------------------------------------- #
 SIEBEN = (3, 5, 2, 7, 1, 4, 6)
 

@@ -328,6 +328,9 @@ class GuiState:
     ("scalar" or "curve") — since A004 only the mode NEW spectra get (with
     ``settings["eff_var"]`` as their scalar) and the mode rows of an older
     config inherit once on loading; it no longer switches any row.
+    ``preset`` (A044, optional) is a built-in curve chosen as the shared
+    curve instead of the fitted one: ``{"name": key, "curve":
+    EffCurve.to_dict()}`` (:mod:`plotspe.core.efficiency_presets`).
 
     ``efficiency_curves`` holds each spectrum's OWN curve (A004):
     ``user_roi_key(path)`` -> ``{"curve": EffCurve.to_dict() | None,
@@ -500,6 +503,25 @@ class GuiState:
 
     def set_efficiency_curve(self, curve_dict) -> None:
         self.efficiency["curve"] = curve_dict
+
+    def efficiency_preset(self):
+        """The stored choice of a built-in curve as the SHARED curve (A044:
+        ``{"name": key, "curve": EffCurve.to_dict()}``, see
+        :mod:`plotspe.core.efficiency_presets`), or None: the fitted shared
+        curve applies."""
+        return self.efficiency.get("preset") or None
+
+    def set_efficiency_preset(self, key) -> None:
+        """Choose the built-in curve *key* as the shared curve (stored with
+        its coefficients), or with None/"" the fitted one again. The fitted
+        shared curve and its points stay stored either way. Raises
+        :class:`~plotspe.core.efficiency.EfficiencyError` for an unknown
+        key."""
+        if not key:
+            self.efficiency.pop("preset", None)
+            return
+        from plotspe.core import efficiency_presets
+        self.efficiency["preset"] = efficiency_presets.selection(key)
 
     def new_spectrum_efficiency(self):
         """``(text, mode)`` a newly loaded spectrum gets: ``eff_var`` and the

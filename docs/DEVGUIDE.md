@@ -25,15 +25,28 @@ nach `core/` (mit einem Test), und die GUIs bekommen nur den Knopf.
 ## Einrichtung: NucDB (Nukliddaten)
 
 plotSPE braucht das Paket `nucdb` (nur Standardbibliothek, bringt die Datenbank
-mit). Bis das Release auf GitHub existiert, lokal ins venv:
+mit, Python ≥ 3.11). Es ist eine gewöhnliche Abhängigkeit (A046), fest auf das
+Release-Tag **v1.4.0** — dieselbe Zeile in `requirements.txt` und
+`pyproject.toml` (`dependencies`):
 
-```bash
-.venv/bin/python -m pip install -e /pfad/zu/nc-database-editor
+```text
+nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.4.0
 ```
 
-Danach die Zeile `nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.2.0`
-in `requirements.txt` aktivieren (steht dort als Kommentar). Ob `nucdb` da
-ist, zeigt `python -c "import nucdb"`. PyInstaller nimmt die Daten über
+`pip install -r requirements.txt` bzw. `pip install -e .[gui,mpl]` holt es
+(dafür muss `git` da sein). **Mindestversion 1.4.0:** gegen dieses Release
+ist plotSPE geprüft (`tests/test_nucdb_abhaengigkeit_a046.py` verlangt
+`nucdb.__version__` ≥ dem Tag); die genutzte Lese-API (`stable_above_s`,
+`PRACTICALLY_STABLE_S`, eigene Zerfallswege) gibt es seit 1.2, die Molmassen
+von 1.4 nutzt plotSPE nicht. Ein neueres Tag: die Zeile in beiden Dateien
+ändern, die NucDB-Tests laufen lassen.
+
+**NucDB lokal:** Wer an NucDB selbst entwickelt, installiert danach dessen
+Arbeitskopie an Stelle des Pakets aus dem Tag (`.venv/bin/python -m pip
+install -e /pfad/zu/nc-database-editor`, nicht in die Abhängigkeitslisten schreiben);
+ein erneutes `pip install -r requirements.txt` stellt das Tag wieder her.
+Ob und welches `nucdb` da ist, zeigt `python -c "import nucdb;
+print(nucdb.__version__)"`. PyInstaller nimmt die Daten über
 `collect_data_files("nucdb")` in `packaging/plotspe.spec` mit.
 
 ---
@@ -124,6 +137,14 @@ Rechne **nie** in der GUI — ruf die `core`-Funktion auf.
   `driver._PER_FILE_STORES`, damit er beim `.chn`→`.spe`-Export mitgeht.
 - Tests: `tests/test_efficiency_per_spectrum.py` (Rechnung, Config, Golden-Matrix),
   `tests/test_efficiency_gui.py` (Spalte, „Apply to all", Dialog-Ziel).
+- **Eingebaute Kurven (A044):** `core/efficiency_presets.py` (Tabelle `PRESETS`,
+  Punkte + Koeffizienten als Konstanten). Gewählt als gemeinsame Kurve steht
+  sie in `efficiency["preset"] = {"name", "curve"}` (Schlüssel **und**
+  Koeffizienten; die gespeicherte Kurve gewinnt); `resolve_efficiency` nimmt
+  sie vor der gefitteten gemeinsamen Kurve, Quelle `"preset"`. Neue Vorgabe:
+  Eintrag in `PRESETS`, Beschreibung im Katalog (en+de), Schlüssel auch in
+  `cli.EFFICIENCY_PRESETS`; Rechenprobe wie in
+  `tests/test_efficiency_presets.py` (Neufit = Konstanten).
 - **xlsx-Export:** die Mappe rechnet die Effizienz mit **eigenen Excel-Formeln**
   nach (`core/xlsx_export.efficiency_formula`). Ändert sich eine Regel der
   Auflösung, muss die Formel mitziehen — `tests/test_xlsx_export.py` vergleicht
@@ -251,7 +272,7 @@ neue Formel gehört dorthin, nicht in `batch_eval`.
   `batch_eval_<JJJJMMTT-HHMM>.txt|.xlsx` im Ordner des ersten Spektrums
   (`unique_output_path`: `_2`, `_3` … statt überschreiben). Die Zeit kommt aus
   `batch_eval._now()` (Tests setzen sie fest). Ordner als Argument:
-  `plotSPE.FOLDER_MODE_KINDS`.
+  `plotSPE.folder_kind` (jeder Modus, A048).
 - **Fenster:** Analysis › *Batch evaluation…* = `gui_modern/batch_eval_ui.py`
   (`BatchEvalDialog`; Texte `labels.BATCH_EVAL`). Erst der Speichern-Dialog,
   dann die Auswertung mit `progress`-Rückruf (Statusleiste +
@@ -638,6 +659,19 @@ Automatik. Mehr ist für das *Erkennen* nicht nötig.
 - Test ergänzen: `tests/test_filetypes.py` (alle Schreibweisen, `dialog_filter`
   für `win32`/`darwin`/`linux`), die Wege prüft `tests/test_inputs.py`.
 
+### Ein Textformat lesen (Beispiel Textspektren, A045)
+→ **`plotspe/core/textspec.py`**, nach demselben Muster wie `.chn` (unten):
+`fsutil.read_text_lines` gibt für `filetypes.is_text_spectrum(path)` die
+`.spe`-Zeilen aus `textspec.spe_lines(path)` (Cache über Datei, `_par` und
+`_cal`). Erkannt wird am **Inhalt**, aber nur mit `_par` daneben oder bekannter
+Endung (`filetypes.TEXT_SPECTRUM_EXTENSIONS`), damit ein Ordner nicht jede
+Datei einsammelt; `kind_of`/`expand_folders` fragen es als Rückfall. Zeiten
+und Zählwerte können Bruchteile haben: `$MEAS_TIM` über `spe.seconds` lesen
+und über `spe.format_seconds` schreiben, nie mit `int()`. Weniger als
+`MIN_CHANNELS` Kanäle nur mit Kennzeichen (`textspec._marked`: `_cal`-Liste
+nennt die Datei oder Name des HDTV-Exports mit Zeitzeile, A048). Tests:
+`tests/test_textspec_a045.py`, `tests/test_nachlese_a048.py`.
+
 ### Ein Binärformat lesen (Beispiel ORTEC `.chn`)
 → **`plotspe/core/chn.py`**. Ein Binärformat bekommt **keinen** zweiten Parser,
 sondern wird in die Zeilen einer Maestro-`.spe` übersetzt — alles Weitere
@@ -691,10 +725,14 @@ sondern wird in die Zeilen einer Maestro-`.spe` übersetzt — alles Weitere
   Automatik „Auto spe/chn convert") überschreibt **nie**: eine vorhandene `X.chn`
   (jede Schreibweise, `existing_twin`) mit derselben Messung (`chn_matches`)
   → übersprungen, sonst Fehler. Ungültige Zählwerte → `SpeError`, keine Datei.
-- **Ordner als Argument:** nur die Modi in `plotSPE.FOLDER_MODE_KINDS`
-  (Umwandlung `CONVERSION_MODE_KINDS` und Batch-Auswertung, A024) lösen einen
-  Ordner über `filetypes.expand_folders` auf (nicht rekursiv, sortiert); ein
-  neuer Modus, der Ordner nimmt, trägt sich dort ein.
+- **Ordner als Argument:** jeder Automatik-Modus und jeder CLI-Befehl löst
+  einen Ordner über `filetypes.expand_folders` auf (`plotSPE.folder_kind`,
+  A048; nicht rekursiv, sortiert; die Umwandlung nach
+  `CONVERSION_MODE_KINDS`); ein neuer Modus nimmt Ordner ohne Eintrag. Das
+  Fenster ebenso beim Ablegen und als Startargument (`app._inputs_from_mime`,
+  `app.build_app`). Eigene HDTV-Exporte neben ihrer Quelle lässt
+  `expand_folders` aus (`filetypes.own_export_source`, Liste `skipped` für die
+  Konsolenzeile bzw. Statuszeile).
 - **Tests:** `tests/chn_bytes.py` baut `.chn`-Bytes Feld für Feld *unabhängig*
   vom Leser; `python tests/chn_bytes.py` erzeugt `tests/fixtures/mini.chn`
   (inhaltsgleich zu `mini.spe`) neu. Gleichheit `.spe` ↔ `.chn` prüft

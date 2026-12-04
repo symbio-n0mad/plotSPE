@@ -3,6 +3,40 @@ import os
 from plotspe.core.fsutil import read_text_lines as _read_lines
 
 
+def seconds(text):
+	"""A time of ``$MEAS_TIM`` (or a channel content) as a number: an
+	``int`` for a whole number (``"300"``, also ``"300.000"``), else a
+	``float`` (``"22.545"``, A045: a text spectrum keeps the fractions of
+	its times). Raises ``ValueError`` for no number."""
+	if isinstance(text, int):
+		return text
+	if isinstance(text, str):
+		try:
+			return int(text)
+		except ValueError:
+			pass
+	value = float(text)
+	return int(value) if value.is_integer() else value
+
+
+#: a channel content as a number (same rule as for times)
+count_value = seconds
+
+
+def format_seconds(value):
+	"""Text of a time for ``$MEAS_TIM``: a whole number as before (``"300"``),
+	else at most 6 decimals without trailing zeros (``"22.545"``); a text
+	is returned as it is."""
+	if isinstance(value, str):
+		return value
+	if isinstance(value, int):
+		return str(value)
+	value = float(value)
+	if value.is_integer():
+		return "%d" % value
+	return ("%.6f" % value).rstrip("0").rstrip(".")
+
+
 def parse_file(filepath, lines=None): #spe dateien generell einlesen mit bedingungen vom anfang
 	"""The parsed spectrum of *filepath* (the list layout every caller
 	indexes), or None when it cannot be read. *lines* are the file's lines

@@ -78,7 +78,9 @@ def sum_values_by_ranges(range_list, long_list):
 	numeric_list = [float(x) for x in long_list]  # Optional `float` oder `int` wählen
 	for range_pair in range_list:
 		start, end = map(int, range_pair.split())  # Zahlenpaare in start und end aufteilen
-		result.append(int(sum(numeric_list[start:end + 1])))  # Bereich auswählen und addieren
+		# whole counts; decimal channel contents (text spectra, A045) rounded
+		# once, half to even
+		result.append(int(round(sum(numeric_list[start:end + 1]))))
 	return result
 def find_roi_index(lines):
 	"""

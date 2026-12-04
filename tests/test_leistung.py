@@ -101,7 +101,7 @@ def test_hdtv_export_prints_nothing(tmp_path, capsys):
     export.export_hdtv_files([src])
     assert capsys.readouterr().out == ""
     with open(src + "-hdtv.spc_cal", encoding="utf-8") as f:
-        assert f.read() == "mini.spe-hdtv.spc_cal: 0.0   1.0   0.0\n"
+        assert f.read() == "mini.spe-hdtv.spc: 0.0   1.0   0.0\n"
     assert os.path.getsize(src + "-hdtv.spc") > 0
 
 

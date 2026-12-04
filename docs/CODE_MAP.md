@@ -32,6 +32,7 @@ Contains Ben Schneider's pyGnuplot `gp` class (MIT, see `NOTICE`).
 plotspe/
   core/
     spe.py            # parse_file, parse_meta, parse_text_file, find_roi, is_utf8 + Spectrum dataclass
+    textspec.py       # A045: text spectra (one count per line, times in # comments, <name>_par / <name>_cal calibration) -> .spe lines in memory
     roi.py            # prepend/trim_roi_list, merge_intervals, parse_and_merge_intervals, sum_values_by_ranges
     spectrum_math.py  # divide-by-efficy/livetime, add_to_list_elements, negative-clamp, add/subtract algos
     export.py         # save_output_file, csv core, csv_to_xlsx (unused since A007), HDTV core, metadata strings, ensure_unique_filename
@@ -154,7 +155,7 @@ Auto subtract (neg. allowed), Auto spe-to-csv, Auto to xlsx, Auto to HDTV,
 Auto metadata export, Auto peak evaluation, Auto ROI evaluation (A024, the
 batch evaluation), Auto spe/chn convert (A024: one mode for both directions,
 the former Auto chn-to-spe / Auto spe-to-chn of a config run as it; the
-conversion and the batch evaluation also take a folder argument), Auto add (energy-aligned), Auto
+every mode takes a folder argument since A048, without plotSPE's own HDTV exports beside their source), Auto add (energy-aligned), Auto
 subtract (energy-aligned, >= 0), Auto subtract (energy-aligned, neg. allowed)
 (A021). All (except interactive Auto plot) run headless then
 `sys.exit()` → config NOT saved in automation runs. Overflow (>file_choose_lines

@@ -686,11 +686,13 @@ def test_hdtv_export_writes_utf8_and_returns_its_files(tmp_path):
     shutil.copyfile(os.path.join(FIXTURES, "mini.spe"), src)
     written = export.export_hdtv_files([src])
     assert written == [os.path.abspath(src + "-hdtv.spc_cal"),
-                       os.path.abspath(src + "-hdtv.spc")]
+                       os.path.abspath(src + "-hdtv.spc"),
+                       os.path.abspath(src + "-hdtv.cal")]
     with open(src + "-hdtv.spc_cal", encoding="utf-8") as f:
-        assert f.read() == "Probe Δ.spe-hdtv.spc_cal: 0.0   1.0   0.0\n"
+        # A045: the key is the name of the spectrum file (as HDTV names it)
+        assert f.read() == "Probe Δ.spe-hdtv.spc: 0.0   1.0   0.0\n"
     with open(src + "-hdtv.spc", encoding="utf-8") as f:
-        assert f.read().split() == [str(c) for c in range(1, 9)]
+        assert f.read().split("\n#")[0].split() == [str(c) for c in range(1, 9)]
 
 
 def test_hdtv_export_failure_names_the_file_and_leaves_no_half_file(
@@ -732,7 +734,7 @@ def test_auto_to_hdtv_says_which_files_it_wrote(pair, capsys):
     automation._DISPATCH["Auto to HDTV"](_state([_row(a)]))
     out = capsys.readouterr().out.splitlines()
     assert out == ["File successfully saved as: %s" % os.path.abspath(a + s)
-                   for s in ("-hdtv.spc_cal", "-hdtv.spc")]
+                   for s in ("-hdtv.spc_cal", "-hdtv.spc", "-hdtv.cal")]
 
 
 # =========================================================================== #

@@ -10,10 +10,15 @@ def read_text_lines(filepath):
 
 	A binary ORTEC ``.chn`` gives the lines of the ``.spe`` made from it (in
 	memory, cached — see :mod:`plotspe.core.chn`), so every spectrum reader
-	takes it like a ``.spe``. An unreadable ``.chn`` raises ``ChnError``."""
-	from plotspe.core import chn, filetypes  # chn imports this module
+	takes it like a ``.spe``. An unreadable ``.chn`` raises ``ChnError``.
+	A plain-text spectrum (A045, :func:`filetypes.is_text_spectrum`) gives
+	the lines of a ``.spe`` made from it the same way
+	(:mod:`plotspe.core.textspec`)."""
+	from plotspe.core import chn, filetypes, textspec  # chn imports this module
 	if filetypes.is_chn(filepath):
 		return chn.spe_lines(filepath)
+	if filetypes.is_text_spectrum(filepath):
+		return textspec.spe_lines(filepath)
 	for enc in ("utf-8", "cp1252", "latin-1"):
 		try:
 			with open(filepath, "r", encoding=enc) as f:
@@ -44,12 +49,13 @@ TEXT_ENCODINGS = ("utf-8", "cp1252", "latin-1")
 def text_encoding(filepath):
 	"""The encoding :func:`read_text_lines` decodes *filepath* with (the
 	first of :data:`TEXT_ENCODINGS` that decodes the whole file), or None for
-	a ``.chn`` (its lines are made in memory) and a file that cannot be read.
+	a ``.chn`` or a text spectrum (their lines are made in memory) and a
+	file that cannot be read.
 	Writing lines read from the file back in this encoding gives the same
 	bytes (A010 punkt 6)."""
 	from plotspe.core import filetypes
 	try:
-		if filetypes.is_chn(filepath):
+		if filetypes.is_chn(filepath) or filetypes.is_text_spectrum(filepath):
 			return None
 		with open(filepath, "rb") as f:
 			data = f.read()

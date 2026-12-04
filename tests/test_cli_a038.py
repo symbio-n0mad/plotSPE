@@ -442,7 +442,8 @@ def test_plot_with_matplotlib_missing_says_so(tmp_path, monkeypatch, capsys):
     (["add", "a.spe", "fehlt.spe"], "fehlt.spe: no such file or folder"),
     (["export", "csv", "notiz.txt"], "is not a spectrum file"),
     (["export", "csv", "vorlage.json"], "pass it with --config"),
-    (["add", "a.spe", "ordner"], "is a folder"),
+    # every command takes folders (A048): an empty one adds nothing
+    (["add", "a.spe", "ordner"], "needs at least two spectra"),
     (["export", "csv", "a.spe", "--config", "fehlt.json"], "--config:"),
     (["export", "csv", "a.spe", "--config", "notiz.txt"], "--config:"),
     (["export", "csv", "a.spe", "--efficiency", "0"], "--efficiency 0"),
@@ -604,7 +605,8 @@ def test_pyproject_dependencies_are_those_of_requirements():
     docs = _requirement_names((REPO / "requirements-docs.txt").read_text(
         encoding="utf-8").splitlines())
     extras = project["optional-dependencies"]
-    assert project["dependencies"] == ["numpy", "openpyxl"]
+    assert project["dependencies"][:2] == ["numpy", "openpyxl"]
+    assert _requirement_names(project["dependencies"][2:]) == ["nucdb"]   # A046
     assert extras["gui"] == ["PySide6==6.11.1"]
     assert extras["mpl"] == ["matplotlib"]
     assert _requirement_names(extras["docs"]) == docs

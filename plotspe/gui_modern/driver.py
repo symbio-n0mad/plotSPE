@@ -25,7 +25,8 @@ from datetime import datetime
 
 from plotspe.core import mpl_styles, plot_style
 from plotspe.core.gnuplot_backend import gp, gp_path
-from plotspe.core.spe import parse_file, parse_meta, parse_text_file
+from plotspe.core.spe import (
+    format_seconds, parse_file, parse_meta, parse_text_file, seconds)
 from plotspe.core.roi import (
     parse_and_merge_intervals, find_roi, sum_values_by_ranges,
 )
@@ -50,8 +51,9 @@ from plotspe.core.fsutil import (
     ensure_unique_filename, get_file_metadata_string, read_text_lines_or_none,
     write_text_output,
 )
+from plotspe.core import efficiency_presets
 from plotspe.core.efficiency import EffCurve, efficiency_vector
-from plotspe.core import chn, decay, energy_cal, filetypes, units
+from plotspe.core import chn, decay, energy_cal, filetypes, textspec, units
 
 from plotspe.i18n import Msg, shown, tr
 
@@ -317,13 +319,15 @@ class SpectrumEfficiency:
     None when the scalar applies; ``source`` says which: "scalar", "own"
     (the spectrum's own curve), "shared" (the shared curve) or "missing"
     (curve mode, but neither curve exists — the scalar applies and the GUI
-    reports it)."""
+    reports it); since A044 also "preset" (a built-in curve chosen as the
+    shared curve, ``preset`` its name as shown)."""
 
     mode: str
     text: str
     scalar: float
     curve: object
     source: str
+    preset: str = ""
 
 
 def _scalar_divisor(text):
@@ -367,9 +371,12 @@ def resolve_efficiency(state, row) -> SpectrumEfficiency:
     """The efficiency of the spectrum *row* (a :class:`SpectrumRow`; None for
     a file that is no row of the list — it gets the "efficiency for new
     spectra"). Scalar mode: the row's divisor. Curve mode: the spectrum's
-    own curve (``state.efficiency_curves``), else the shared curve
-    (``state.efficiency["curve"]``), else — reported as "missing" — the
-    scalar."""
+    own curve (``state.efficiency_curves``), else the shared curve — the
+    built-in preset chosen as it (``state.efficiency["preset"]``, A044;
+    its stored coefficients) or else the fitted one
+    (``state.efficiency["curve"]``) —, else — reported as "missing" — the
+    scalar. A chosen preset that cannot be used (unknown name, no stored
+    curve) is "missing" too: never silently another curve."""
     if row is None:
         text, mode = state.new_spectrum_efficiency()
     else:
@@ -381,7 +388,15 @@ def resolve_efficiency(state, row) -> SpectrumEfficiency:
         own = _curve_from(state.own_efficiency_curve_dict(row.file_path))
         if own is not None:
             return SpectrumEfficiency("curve", text, scalar, own, "own")
-    shared = _curve_from((getattr(state, "efficiency", None) or {}).get("curve"))
+    settings = getattr(state, "efficiency", None) or {}
+    chosen = settings.get("preset")
+    if chosen:
+        curve = efficiency_presets.curve_of(chosen)
+        if curve is None:
+            return SpectrumEfficiency("curve", text, scalar, None, "missing")
+        return SpectrumEfficiency("curve", text, scalar, curve, "preset",
+                                  efficiency_presets.display_name(chosen))
+    shared = _curve_from(settings.get("curve"))
     if shared is not None:
         return SpectrumEfficiency("curve", text, scalar, shared, "shared")
     return SpectrumEfficiency("curve", text, scalar, None, "missing")
@@ -471,7 +486,7 @@ def build_data_columns(state, flnmlst):
         if tmp is None:
             _unreadable(filenm)
         if divliv:
-            dataonly.append(divide_list_by_livetime(tmp[9], int(tmp[2].split()[0])))
+            dataonly.append(divide_list_by_livetime(tmp[9], seconds(tmp[2].split()[0])))
         else:
             dataonly.append(tmp[9])
     for i, divisor in enumerate(efficiency_divisors(state, flnmlst)):
@@ -1383,8 +1398,8 @@ def rebin_spectrum(state, factor, path=None, output_name=None):
         n_channels=len(countlist))
     if len(spe[10]) > 3:
         spe[10][3] = str(spe[10][3]) + " (rebinned x%d)" % int(factor)
-    livet = int(spe[2].split()[0])
-    realt = int(spe[2].split()[1])
+    livet = seconds(spe[2].split()[0])
+    realt = seconds(spe[2].split()[1])
     if output_name is None:
         base = state.get("outputname") or "Output"
         output_name = ensure_unique_filename("%s_rebin%d.spe" % (base, int(factor)))
@@ -1479,6 +1494,9 @@ def xlsx_spectra(state):
         if eff.source == "missing":
             notes.append("Curve mode was set, but there is no efficiency "
                          "curve for this spectrum: it is divided by the scalar.")
+        elif eff.source == "preset":
+            notes.append("Efficiency curve: the built-in preset %s (A044)."
+                         % eff.preset)
         spec = xlsx_export.spectrum_from_spe(
             spe, koeff, _xlsx_efficiency(eff), rois, notes)
         _xlsx_decay(state, filenm, spe, spec)
@@ -1583,10 +1601,15 @@ def make_xlsx(state):
     return xlsx_paths
 
 
-def export_hdtv(state):
+def export_hdtv(state, notes=None):
     """Mirror of ``export_hdtv``: delegate to the core (raises on failure so the
-    UI can colour the button). Returns the written files."""
-    return export_hdtv_files(state.enabled_filenames())
+    UI can colour the button). Returns the written files. The calibration
+    of each file is the plot's (:func:`plot_calibrations`: override, own,
+    carry-over; A048) — a file without any is exported without one, with
+    a note appended to *notes* (if given)."""
+    flnmlst = state.enabled_filenames()
+    return export_hdtv_files(flnmlst, plot_calibrations(state, flnmlst),
+                             notes=notes)
 
 
 def roi_raw(state):
@@ -1932,8 +1955,11 @@ def efficiency_at(state, path, energy_kev):
     row = _rows_for(state, [path])[0]
     eff = resolve_efficiency(state, row)
     if eff.curve is not None:
-        which = Msg("msg.core.eff_own_curve" if eff.source == "own"
-                    else "msg.core.eff_shared_curve")
+        if eff.source == "preset":
+            which = Msg("msg.core.eff_preset_curve", name=eff.preset)
+        else:
+            which = Msg("msg.core.eff_own_curve" if eff.source == "own"
+                        else "msg.core.eff_shared_curve")
         if energy_kev is None:
             return None, None, Msg("msg.core.eff_no_energy", which=which)
         value = _usable_curve_value(eff.curve.eval(energy_kev))
@@ -2069,7 +2095,7 @@ def metadata(state):
         parsed = _parsed(filen, lines)
         date, times = _date_and_times(parsed)
         live, real = times.split()[0], times.split()[1]
-        allc = int(sum(float(n) for n in parsed[9]))
+        allc = int(round(sum(float(n) for n in parsed[9])))
         text_info = parse_text_file(filen, lines)
         meta_info = process_nested_list(parse_meta(filen, lines), prefixes).replace("Live Time", "Live Time ")
         combined_string += "Name: " + str(parsed[1]) + "\n"
@@ -2077,6 +2103,9 @@ def metadata(state):
         combined_string += "\nchannels: " + str(len(parsed[9]))
         combined_string += "\nall counts: " + str(allc)
         offset = chn.offset_note(filen)      # only a .chn with an offset
+        # a text spectrum (A045): no calibration, no times, decimals
+        offset = "\n".join([offset] if offset else []
+                            + [shown(n) for n in textspec.notes(filen)])
         if offset:
             combined_string += "\n" + offset
         combined_string += "\nDATE_MEAS: " + date + "\n"
@@ -2088,11 +2117,13 @@ def metadata(state):
         combined_string += "\n"
         combined_string += meta_info
         combined_string += "\nMEAS_TIM:live:" + live
-        fulllive.append(int(live))
+        live_s, real_s = seconds(live), seconds(real)
+        dead_s = format_seconds(real_s - live_s)
+        fulllive.append(live_s)
         combined_string += " real:"
-        fullreal.append(int(real))
+        fullreal.append(real_s)
         combined_string += real
-        combined_string += "\ndead:" + str(int(real) - int(live))
+        combined_string += "\ndead:" + dead_s
         combined_string += " average-dead%:" + _dead_text(live, real)
         combined_string += "\n\n"
 
@@ -2110,8 +2141,8 @@ def metadata(state):
         info += meta_info
         info += " MEAS_TIM:live:" + live
         info += " real:" + real
-        info += " dead: " + str(int(real) - int(live))
-        deadtime += (int(real) - int(live))
+        info += " dead: " + dead_s
+        deadtime += real_s - live_s
         info += " average-dead%: " + _dead_text(live, real)
         dead = _dead_percent(live, real, 4)
         if dead is not None:
@@ -2141,9 +2172,9 @@ def write_metadata_file(report):
         "\n",
         report["combined_string"].strip(),
         "\nAll counts together:\n" + str(report["allcounts"]),
-        "\nSummed up livetime:\n" + str(report["sum_live"]),
-        "\nSummed up realtime:\n" + str(report["sum_real"]),
-        "\nOverall deadtime:\n" + str(report["deadtime"]),
+        "\nSummed up livetime:\n" + format_seconds(report["sum_live"]),
+        "\nSummed up realtime:\n" + format_seconds(report["sum_real"]),
+        "\nOverall deadtime:\n" + format_seconds(report["deadtime"]),
         "\nAverage overall deadtime %:" + str(report["deadtimep_avg"]),
     ])
     write_text_output(report["output_name"], text, encoding="utf-8")

@@ -423,7 +423,8 @@ def test_the_message_keys_are_complete_in_german():
     """Every message key (msg.*, cli.*) has its own German text, except
     those that are the same in both languages by nature."""
     same_by_nature = {        # an option or command name and the error
-        "cli.config_error", "cli.evaluate_error", "cli.coefficients_error"}
+        "cli.config_error", "cli.evaluate_error", "cli.coefficients_error",
+        "cli.efficiency_preset_error"}
     keys = [k for k in EN if k.startswith(("msg.", "cli."))]
     assert len(keys) > 300
     same = [k for k in keys if EN[k] == DE[k] and k not in same_by_nature

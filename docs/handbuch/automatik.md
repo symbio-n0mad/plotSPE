@@ -30,12 +30,32 @@ Allgemeine Regeln:
   zeigt nur die Parameter des gewählten Modus, prüft beim OK aber **alle**
   ausgefüllten (auch die verborgenen der anderen Modi, die das Fenster ebenfalls
   liest) und speichert nichts, solange einer unbrauchbar ist.
+- Die gemeinsame Effizienzkurve kann eine **eingebaute Vorgabe** sein (seit
+  A044, Schlüssel `efficiency` → `preset`, Kapitel {doc}`effizienz`): sie gilt
+  in der Automatik wie im Fenster, gerechnet wird mit den gespeicherten
+  Koeffizienten. Ist die Vorgabe nicht nutzbar (unbekannter Name ohne
+  gespeicherte Kurve) und braucht ein Spektrum im Kurvenmodus ohne eigene
+  Kurve sie, schreiben die Modi, die durch die Effizienz teilen, **nichts** und
+  die Konsole nennt den Namen und die bekannten Vorgaben
+  (`plotspe/automation.py:efficiency_problem`).
 - Keine Ausgabe überschreibt eine Datei: `_2`, `_3` … oder (klassische
   Ausgaben) ein angehängtes `x`.
 - Ein `.chn` wird für die Aktionen, die aus Spektren Dateien machen, zuerst als
-  `.spe` daneben geschrieben. Konvertierung, Batch-Auswertung und die
-  A031-Modi nehmen auch einen **Ordner** (alle `.spe`/`.chn` direkt darin, nach
-  Namen).
+  `.spe` daneben geschrieben. Jeder Modus nimmt auch einen **Ordner** (seit
+  A048; alle `.spe`/`.chn` direkt darin, nach Namen, und die Textspektren darin
+  – Kapitel {doc}`ueberblick`; ihre `_par`-Dateien nicht). Subtract zieht dann
+  vom ersten Spektrum (nach Namen, oder dem einzeln davor genannten) die
+  übrigen ab.
+- Ein Ordner gibt die **eigenen HDTV-Exporte** (`<name>-hdtv.spc`, auch
+  `-hdtvx.spc` …) nicht als Spektren, solange ihre Quelle `<name>` daneben liegt:
+  sie enthielten dieselbe Messung noch einmal. Die Konsole nennt jede mit
+  `skipped: <Pfad> (export of <name>)` (`plotSPE.py:automation_inputs`,
+  `plotspe/core/filetypes.py:own_export_source`). Einzeln genannt wird eine
+  solche Datei gelesen. Platzhalter wie `*` nennen jede Datei einzeln – für
+  einen Lauf über alle Spektren eines Ordners den Ordner übergeben.
+- Ein Textspektrum wird wie ein `.chn` im Speicher gelesen, aber für Exporte
+  **nicht** als `.spe` geschrieben: die Ausgaben heißen nach ihm
+  (`Nadel (100 s).csv`).
 
 Umsetzung
 : `plotspe/automation.py:run_automation`, Zuordnung Modus → Aktion
@@ -93,7 +113,7 @@ schaltet die Automatik aus. Die alten Namen `Auto chn-to-spe` und
 |---|---|---|
 | `Auto spe-to-csv` | `<name>.csv` je Spektrum | Effizienzen, `divliv_var` |
 | `Auto to xlsx` | `<name>.xlsx` je Spektrum | Effizienzen, Nuklid-Zuordnungen |
-| `Auto to HDTV` | `<name>.spe-hdtv.spc` (und `_cal`) je Spektrum | – |
+| `Auto to HDTV` | `<name>.spe-hdtv.spc`, `.spc_cal` (Kalibrierliste) und `.cal` (eine Zeile) je Spektrum | – |
 | `Auto metadata export` | `<outputname>.txt` | `outputname` |
 
 `<Zeit>` ist `JJJJMMTT-HHMM` des Laufs; die Dateien eines ganzen Laufs liegen
@@ -160,7 +180,7 @@ Umsetzung
 | `user_rois` | gezogene ROIs je Spektrum (Kanalpaare) |
 | `energy_cal` | Kalibrier-Override je Spektrum `[k0, k1, k2]` (Kapitel {doc}`energiekalibrierung`) |
 | `energy_cal_points` | die Kalibrierpunkte, aus denen der Override gefittet wurde |
-| `efficiency` | gemeinsame Effizienzkurve, ihre Stützstellen und der Modus für neue Spektren |
+| `efficiency` | gemeinsame Effizienzkurve, ihre Stützstellen, der Modus für neue Spektren und die gewählte eingebaute Vorgabe (`preset`: Name und Kurve) |
 | `efficiency_curves` | die eigene Kurve je Spektrum |
 | `nuclide_assignments` | Nuklid-Zuordnung je Spektrum und Peakbereich (`"lo-hi"`, `"lo-hi#k"`), ggf. mit eingetragener Effizienz (Kapitel {doc}`zerfall`) |
 | `measurement_times` | eingetragener Zeitstempel (Beginn oder Ende) und letzte Zielzeit je Spektrum |

@@ -1,8 +1,8 @@
 """A folder among the arguments of a conversion (A022 Punkt 2/3).
 
 For the conversion a folder stands for its ``.chn`` / ``.spe`` files — not
-recursive, any letter case, sorted; every other mode ignores folders as
-before. Since A024 the two conversion modes are one, "Auto spe/chn convert"
+recursive, any letter case, sorted; since A048 every other mode takes a
+folder as well (its spectra). Since A024 the two conversion modes are one, "Auto spe/chn convert"
 (each file by its extension); the old names "Auto chn-to-spe" and "Auto
 spe-to-chn" of a config run as it, so the tests below armed with them now
 convert both ways (and the batch evaluation takes folders, too). All files live in ``tmp_path``
@@ -57,14 +57,16 @@ def test_expand_folders_is_flat_sorted_and_case_blind(folder, tmp_path):
         str(tmp_path / "fehlt")]
 
 
-def test_only_conversion_modes_resolve_folders(folder):
+def test_every_mode_resolves_folders(folder):
+    """A048: every automation mode takes a folder (before only the
+    conversion, the batch evaluation and the modes of A031)."""
     both = [str(folder / "a.chn"), str(folder / "b.CHN"),
             str(folder / "c.Spe"), str(folder / "d.spe")]
     for mode in ("Auto chn-to-spe", "Auto spe-to-chn", "Auto spe/chn convert",
-                 "Auto peak evaluation", "Auto ROI evaluation"):
+                 "Auto peak evaluation", "Auto ROI evaluation", "Auto plot",
+                 "Auto add", "Auto spe-to-csv", "Auto to HDTV"):
         assert P.automation_inputs([str(folder)], mode) == both, mode
-    for mode in ("Auto plot", "Auto add", "Auto spe-to-csv", "No automation"):
-        assert P.automation_inputs([str(folder)], mode) == []
+    assert P.automation_inputs([str(folder)], "No automation") == []
 
 
 def _armed(monkeypatch, mode, *args):
@@ -74,9 +76,9 @@ def _armed(monkeypatch, mode, *args):
 
 @pytest.mark.parametrize("mode, runs", [
     ("Auto chn-to-spe", True), ("Auto spe/chn convert", True),
-    ("Auto ROI evaluation", True), ("Auto plot", False), ("Auto add", False),
-    ("No automation", False)])
-def test_a_folder_alone_starts_only_a_conversion(folder, monkeypatch, mode, runs):
+    ("Auto ROI evaluation", True), ("Auto plot", True), ("Auto add", True),
+    ("Auto to HDTV", True), ("No automation", False)])
+def test_a_folder_alone_starts_every_mode(folder, monkeypatch, mode, runs):
     _armed(monkeypatch, mode, folder)
     assert P.should_run_automation() is runs
 

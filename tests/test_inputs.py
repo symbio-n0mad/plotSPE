@@ -281,8 +281,11 @@ def test_file_dialogs_show_every_spelling(make_win, monkeypatch):
     for platform in ("linux", "win32", "darwin"):
         monkeypatch.setattr(filetypes.sys, "platform", platform)
         win._add_spectra_dialog()
-        assert seen["filter"] == filetypes.dialog_filter(platform)
-        first, second = seen["filter"].split(";;")
+        assert seen["filter"] == filetypes.dialog_filter(platform,
+                                                          text_spectra=True)
+        # A045: "Text spectra" between the spectra and "All files"
+        first, text, second = seen["filter"].split(";;")
+        assert text.startswith("Text spectra (*.spc ")
         assert second == "All files (*)"
         if platform == "linux":
             for must in ("*.SPE", "*.Spe", "*.sPe", "*.spe", "*.SEP", "*.CHN",
@@ -293,7 +296,7 @@ def test_file_dialogs_show_every_spelling(make_win, monkeypatch):
 
         win.table._pick_file(win.table.table.cellWidget(0, 1))
         assert seen["filter"] == filetypes.dialog_filter(
-            platform, kinds=("spectrum",))
+            platform, kinds=("spectrum",), text_spectra=True)
         assert "json" not in seen["filter"].lower()
         if platform == "linux":
             assert "*.SPE" in seen["filter"] and "*.sEp" in seen["filter"]

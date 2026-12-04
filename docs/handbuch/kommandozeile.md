@@ -17,8 +17,8 @@ plotspe evaluate peaks messungen/ --energies 661.7,1332.5 --format xlsx
 Aufrufen lässt er sich auf drei Wegen, alle gleichwertig:
 
 - `plotspe …` nach `pip install -e .[gui,mpl]` im Programmordner (die Datei
-  `pyproject.toml` legt die Befehle `plotspe` und `plotspe-gui` an; NucDB und
-  gnuplot kommen wie bisher von Hand dazu, siehe `requirements.txt`);
+  `pyproject.toml` legt die Befehle `plotspe` und `plotspe-gui` an und holt
+  NucDB v1.4.0 von GitHub mit; gnuplot kommt von Hand dazu, siehe `requirements.txt`);
 - `python -m plotspe …` aus dem Programmordner, ohne Installation;
 - `plotspe-gui` öffnet das **Fenster** (wie `python -m plotspe.gui_modern`).
 
@@ -66,35 +66,40 @@ Umsetzung
 Jeder Modus hat genau einen Befehl (mit Schaltern für die Varianten von Add und
 Subtract); die Tabelle ist `plotspe/cli.py:COMMANDS`. Was jeder Modus schreibt,
 steht im Kapitel {doc}`automatik`. Alle Befehle nehmen `.spe`-, `.sep`- und
-`.chn`-Dateien; `convert`, `rebin`, `calibrate`, `find-peaks`, `evaluate` und
-`decay` auch Ordner (alle Spektren direkt darin, nach Namen).
+`.chn`-Dateien und Textspektren (Kapitel {doc}`ueberblick`, auch ohne Endung,
+wenn ein `<name>_par` daneben liegt) und, seit A048, auch Ordner (alle Spektren
+direkt darin, nach Namen; die `_par`-Dateien nicht und die eigenen HDTV-Exporte
+neben ihrer Quelle nicht – Kapitel {doc}`automatik`).
 
 | Befehl | Automatik-Modus | Optionen |
 |---|---|---|
-| `plot` | `Auto plot` | `--output`, `--format` (`window`, `pdf`, `png`, `pgf`), `--engine` (`gnuplot`, `matplotlib`), `--efficiency`, `--divide-livetime` |
-| `export gp` | `Auto gp-export` | `--output`, `--efficiency`, `--divide-livetime` |
-| `export csv` | `Auto spe-to-csv` | `--efficiency`, `--divide-livetime` |
-| `export xlsx` | `Auto to xlsx` | `--efficiency` |
+| `plot` | `Auto plot` | `--output`, `--format` (`window`, `pdf`, `png`, `pgf`), `--engine` (`gnuplot`, `matplotlib`), `--efficiency` oder `--efficiency-preset`, `--divide-livetime` |
+| `export gp` | `Auto gp-export` | `--output`, `--efficiency` oder `--efficiency-preset`, `--divide-livetime` |
+| `export csv` | `Auto spe-to-csv` | `--efficiency` oder `--efficiency-preset`, `--divide-livetime` |
+| `export xlsx` | `Auto to xlsx` | `--efficiency` oder `--efficiency-preset` |
 | `export hdtv` | `Auto to HDTV` | – |
 | `export meta` | `Auto metadata export` | `--output` |
 | `convert` | `Auto spe/chn convert` | – |
-| `add` | `Auto add` | `--output`, `--efficiency` |
-| `add --energy-aligned` | `Auto add (energy-aligned)` | `--output`, `--efficiency` |
-| `subtract` | `Auto subtract (>= 0)` | `--output`, `--efficiency` |
-| `subtract --keep-negatives` | `Auto subtract (neg. allowed)` | `--output`, `--efficiency` |
-| `subtract --energy-aligned` | `Auto subtract (energy-aligned, >= 0)` | `--output`, `--efficiency` |
-| `subtract --energy-aligned --keep-negatives` | `Auto subtract (energy-aligned, neg. allowed)` | `--output`, `--efficiency` |
+| `add` | `Auto add` | `--output`, `--efficiency` oder `--efficiency-preset` |
+| `add --energy-aligned` | `Auto add (energy-aligned)` | `--output`, `--efficiency` oder `--efficiency-preset` |
+| `subtract` | `Auto subtract (>= 0)` | `--output`, `--efficiency` oder `--efficiency-preset` |
+| `subtract --keep-negatives` | `Auto subtract (neg. allowed)` | `--output`, `--efficiency` oder `--efficiency-preset` |
+| `subtract --energy-aligned` | `Auto subtract (energy-aligned, >= 0)` | `--output`, `--efficiency` oder `--efficiency-preset` |
+| `subtract --energy-aligned --keep-negatives` | `Auto subtract (energy-aligned, neg. allowed)` | `--output`, `--efficiency` oder `--efficiency-preset` |
 | `rebin` | `Auto rebin` | `--factor` – **Pflicht**, ganze Zahl ≥ 2 |
 | `calibrate` | `Auto apply energy calibration` | `--coefficients` `K0,K1[,K2]` für alle Spektren – **Pflicht**, außer `--config` bringt `energy_cal` |
-| `roi-count` | `Auto ROI count` | `--output`, `--efficiency`, `--divide-livetime` |
+| `roi-count` | `Auto ROI count` | `--output`, `--efficiency` oder `--efficiency-preset`, `--divide-livetime` |
 | `find-peaks` | `Auto find peaks` | `--fwhm` (Kanäle, Vorgabe 4), `--threshold` (σ, Vorgabe 3) |
 | `evaluate peaks` | `Auto peak evaluation` | `--energies` `E1,E2,…` – **Pflicht**, außer `--config` bringt sie; `--tolerance`, `--threshold`, `--fwhm`, `--width`, `--format` (`txt`, `xlsx`) |
 | `evaluate rois` | `Auto ROI evaluation` | `--fwhm`, `--width`, `--format` (`txt`, `xlsx`) |
-| `decay` | `Auto decay correction` | `--target` `'JJJJ-MM-TT HH:MM:SS'` – **Pflicht**, außer `--config` bringt je Spektrum eine Zielzeit |
+| `decay` | `Auto decay correction` | `--target` `'JJJJ-MM-TT HH:MM:SS'` – **Pflicht**, außer `--config` bringt je Spektrum eine Zielzeit; `--efficiency-preset` |
 
 Die Optionen setzen dieselben Schlüssel wie das Fenster: `--output` →
 `outputname`, `--efficiency` → Effizienz (Divisor) **jedes** Spektrums und
-`eff_var`, `--divide-livetime` → `divliv_var`, `--format` (plot) →
+`eff_var`, `--efficiency-preset NAME` → die eingebaute Kurve `NAME` als gemeinsame
+Kurve (`efficiency` → `preset`, mit ihren Koeffizienten) und Kurvenmodus für
+**jedes** Spektrum (eine eigene Kurve aus `--config` bleibt; nicht zusammen mit
+`--efficiency`), `--divide-livetime` → `divliv_var`, `--format` (plot) →
 `outputradio`, `--engine` → `plot_engine`, `--factor` → `rebin_factor`,
 `--fwhm`/`--threshold` (find-peaks) → `peak_fwhm`/`peak_threshold`,
 `--target` → `decay_target`, `--coefficients` → `energy_cal` je Spektrum, die
@@ -159,6 +164,20 @@ Beispiel
   $ plotspe rebin mini.spe
   plotspe: error: no rebin factor set (setting "rebin_factor" - Spectra > Rebin… or Settings > Automation at start… store it); give --factor K
   ```
+
+% beispiel: kz-vorgabe
+Beispiel
+: Die eingebaute Effizienzkurve „Danieles efficiency“ (Kapitel {doc}`effizienz`,
+  Abschnitt Vorgegebene Kurven) für jedes Spektrum:
+  `plotspe export csv a.spe --efficiency-preset daniele`. Ein unbekannter Name
+  ist ein falscher Aufruf und schreibt nichts:
+
+  ```text
+  $ plotspe export csv mini.spe --efficiency-preset foo
+  plotspe: error: --efficiency-preset: unknown efficiency preset 'foo' (known: daniele)
+  ```
+
+  Exit-Code 2.
 
 ## Einen neuen Befehl ergänzen
 

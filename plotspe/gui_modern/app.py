@@ -46,7 +46,7 @@ import plotSPE as _P  # for save_output_file, check_and_handle_negatives
 import plotspe   # plotspe.__version__: the one version (About, plotspe --version)
 from plotspe import i18n
 from plotspe.i18n import tr
-from plotspe.core import auto_outputs, chn, filetypes, fsutil, zoom
+from plotspe.core import auto_outputs, chn, efficiency_presets, filetypes, fsutil, textspec, zoom
 from plotspe.core.roi import find_roi, parse_and_merge_intervals
 from plotspe.core.roi_stats import analyze_roi, channel_to_kev
 
@@ -262,15 +262,29 @@ def _assigned_text(win, row):
     return "%s%s%s" % (line.name, " (custom)" if not line.library else "", energy)
 
 
-def _inputs_from_mime(mime) -> tuple:
+def _inputs_from_mime(mime, skipped=None) -> tuple:
     """``(spectra, configs)``: the local spectrum and configuration file
     paths carried by a drag's mime data, each in the order dropped. What is
-    what is decided by :mod:`plotspe.core.filetypes` (any letter case)."""
+    what is decided by :mod:`plotspe.core.filetypes` (any letter case).
+    A folder gives its spectra (A048, like a folder among the program's
+    arguments); plotSPE's own HDTV exports in it are left out and appended
+    to *skipped* (``filetypes.expand_folders``)."""
     if not mime.hasUrls():
         return [], []
+    paths = [u.toLocalFile() for u in mime.urls() if u.isLocalFile()]
     spectra, configs, _other = filetypes.split_inputs(
-        u.toLocalFile() for u in mime.urls() if u.isLocalFile())
+        filetypes.expand_folders(paths, filetypes.SPECTRUM, skipped=skipped))
     return spectra, configs
+
+
+def _skipped_note(skipped):
+    """The status-bar text for the own HDTV exports a folder left out
+    (``[(export, source)]``), or None."""
+    if not skipped:
+        return None
+    names = [os.path.basename(export) for export, _source in skipped]
+    shown_names = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
+    return tr("msg.win.own_exports_skipped") % (len(names), shown_names)
 
 
 def _spe_paths_from_mime(mime) -> list:
@@ -1543,7 +1557,7 @@ class ModernWindow(QMainWindow):
         # --- analysis, compact (A027: efficiency belongs to the evaluation) ---
         evg = QGroupBox()
         self._tr(lambda: evg.setTitle(tr("main.analysis_group")))
-        evl = QHBoxLayout(evg)
+        evl = QHBoxLayout()
         # A004: efficiency is a property of each spectrum (table column);
         # this is only what NEW spectra get (eff_var + mode), and "Apply to
         # all" writes it into every row.
@@ -1569,6 +1583,27 @@ class ModernWindow(QMainWindow):
         evl.addWidget(self.eff_mode)
         evl.addWidget(self.eff_apply_btn)
         evl.addStretch(1)
+        # A044: the SHARED curve of curve mode — the fitted one (efficiency
+        # dialog) or a built-in preset; a second line, so the panel keeps
+        # its width (the description wraps below)
+        self.eff_source = QComboBox()
+        self.eff_source.addItem("", "")
+        for key in efficiency_presets.PRESETS:
+            self.eff_source.addItem("", key)
+        self.eff_source_info = QLabel("")
+        self.eff_source_info.setProperty("role", "hint")
+        self.eff_source_info.setWordWrap(True)
+        self._tr(self._eff_source_texts)
+        self.eff_source.currentIndexChanged.connect(self._on_eff_source_change)
+        srcl = QHBoxLayout()
+        srcl.addWidget(self._tr_label("main.eff_source_label"))
+        srcl.addWidget(self.eff_source)
+        srcl.addStretch(1)
+        evbox = QVBoxLayout()
+        evbox.addLayout(evl)
+        evbox.addLayout(srcl)
+        evbox.addWidget(self.eff_source_info)
+        evg.setLayout(evbox)
         v.addWidget(evg)
 
 
@@ -3373,12 +3408,13 @@ class ModernWindow(QMainWindow):
     def dropEvent(self, ev):
         """Spectra and configuration files dropped on the window or on the
         spectrum table (see eventFilter) — one drop area for both."""
-        spectra, configs = _inputs_from_mime(ev.mimeData())
-        if not spectra and not configs:
+        skipped = []
+        spectra, configs = _inputs_from_mime(ev.mimeData(), skipped)
+        if not spectra and not configs and not skipped:
             ev.ignore()
             return
         ev.acceptProposedAction()
-        self._open_inputs(spectra, configs)
+        self._open_inputs(spectra, configs, skipped)
 
     # ------------------------------------------------------- files handed in
     def _notify(self, text, ms=8000):
@@ -3400,14 +3436,15 @@ class ModernWindow(QMainWindow):
         if notes:
             self._notify(" · ".join(notes), 30000 if unread else 8000)
 
-    def _open_inputs(self, spectra=(), configs=()):
+    def _open_inputs(self, spectra=(), configs=(), skipped=()):
         """Take in files handed to the program — the ONE path behind a drop
         (window or table), the "Add spectrum…" dialog, "Load configuration…"
         and the command line. First the configuration (of several, the last
         one counts), then the spectra are appended to the list. Everything is
-        reported in the status bar; no modal dialog."""
+        reported in the status bar; no modal dialog. *skipped*: the own HDTV
+        exports a folder left out (A048), named there too."""
         spectra, configs = list(spectra), list(configs)
-        notes = []
+        notes = [_skipped_note(skipped)]
         if configs:
             notes.append(self._apply_config_file(configs[-1]))
             if len(configs) > 1:
@@ -3418,6 +3455,9 @@ class ModernWindow(QMainWindow):
                 len(spectra), _plural(len(spectra), "msg.win.plural_file")))
             # a .chn with a channel offset (read, not applied): say so
             notes += [n for n in map(chn.offset_note, spectra) if n]
+            # a text spectrum without calibration/times, with decimals (A045)
+            for path in spectra:
+                notes += textspec.notes(path)
         self._report(notes)
 
     def _apply_config_file(self, path):
@@ -3501,7 +3541,7 @@ class ModernWindow(QMainWindow):
             start = os.path.dirname(self.state.rows[-1].file_path)
         paths, _ = QFileDialog.getOpenFileNames(
             self, tr("dialog.window.add_spectra"),
-            start or os.getcwd(), filetypes.dialog_filter(),
+            start or os.getcwd(), filetypes.dialog_filter(text_spectra=True),
             options=file_dialog_options())
         if not paths:
             return
@@ -3541,14 +3581,16 @@ class ModernWindow(QMainWindow):
         self.statusBar().showMessage(ok_msg, 4000)
         return True
 
-    def _export_guard(self, fn, ok_msg):
+    def _export_guard(self, fn, ok_msg, more_notes=()):
         """:meth:`_guard` for an export that makes files from spectra: it
         runs on real ``.spe`` files (``driver.exports_on_spe``) — a ``.chn``
         in the list gets its ``.spe`` next to it first. ``fn(swap)`` gets the
         :class:`driver.SpeSwap` (``swap.path`` maps a ``.chn`` path of the list
         to its ``.spe``). Which ``.spe`` was used (or created, or could not
         be) is shown in the status bar afterwards — after the confirmation
-        of the export itself, which stays readable."""
+        of the export itself, which stays readable. *more_notes*: a list
+        *fn* fills with further notes (:class:`~plotspe.i18n.Msg`), shown
+        the same way."""
         notes = []
 
         def run():
@@ -3556,6 +3598,7 @@ class ModernWindow(QMainWindow):
                 notes.extend(swap.notes)
                 return fn(swap)
         done = self._guard(run, ok_msg)
+        notes += [i18n.shown(n) for n in more_notes]
         if notes:
             self._notify(" · ".join(([ok_msg] if done else []) + notes))
 
@@ -3620,8 +3663,10 @@ class ModernWindow(QMainWindow):
     def _act_hdtv(self):
         if not self._files_or_warn():
             return
-        self._export_guard(lambda _swap: driver.export_hdtv(self.state),
-                           tr("msg.win.hdtv_done"))
+        notes = []          # spectra exported without calibration (A048)
+        self._export_guard(
+            lambda _swap: driver.export_hdtv(self.state, notes=notes),
+            tr("msg.win.hdtv_done"), more_notes=notes)
 
     def _act_csv(self):
         if not self._files_or_warn():
@@ -4333,6 +4378,82 @@ class ModernWindow(QMainWindow):
             self.eff_mode.blockSignals(True)
             self.eff_mode.setCurrentIndex(idx)
             self.eff_mode.blockSignals(False)
+        self._sync_eff_source_combo()
+
+    # -- A044: the shared curve, fitted or a built-in preset -------------------
+    def _eff_source_texts(self):
+        """The items of "Shared curve" in the current language (the preset
+        names are the same in every language)."""
+        for i in range(self.eff_source.count()):
+            key = self.eff_source.itemData(i)
+            self.eff_source.setItemText(i, tr("main.eff_source_fitted") if not key
+                                        else tr("main.eff_source_preset",
+                                                name=efficiency_presets.display_name(key)))
+        self.eff_source.setToolTip(tr("main.eff_source_tip"))
+        self._show_eff_source_info()
+
+    def _sync_eff_source_combo(self):
+        """Show the stored choice; a preset this version does not know (a
+        configuration of another version) gets its own item, so the window
+        never shows a choice that is not the one computed with."""
+        key = efficiency_presets.name_of(self.state.efficiency_preset())
+        known = efficiency_presets.PRESETS.get(key.lower())
+        key = known.key if known is not None else key
+        idx = self.eff_source.findData(key)
+        if idx < 0:
+            self.eff_source.addItem("", key)
+            idx = self.eff_source.count() - 1
+            self._eff_source_texts()
+        if idx != self.eff_source.currentIndex():
+            self.eff_source.blockSignals(True)
+            self.eff_source.setCurrentIndex(idx)
+            self.eff_source.blockSignals(False)
+        self._show_eff_source_info()
+
+    def _show_eff_source_info(self):
+        """Degree and validity range of the chosen preset under the combo
+        (its description in the tooltip); empty for the fitted curve."""
+        entry = self.state.efficiency_preset()
+        info = tip = ""
+        if entry:
+            curve = efficiency_presets.curve_of(entry)
+            name = efficiency_presets.display_name(entry)
+            if curve is None:
+                info = i18n.shown(efficiency_presets.problem(entry))
+            else:
+                values = dict(degree=curve.degree, e_min=curve.e_min_kev,
+                              e_max=curve.e_max_kev)
+                preset = efficiency_presets.PRESETS.get(
+                    efficiency_presets.name_of(entry).lower())
+                info = tr("main.eff_source_info", **values)
+                tip = tr("main.eff_source_info_tip", name=name,
+                         description=tr(preset.description_key)
+                         if preset is not None else name, **values)
+        self.eff_source_info.setText(info)
+        self.eff_source_info.setToolTip(tip)
+        self.eff_source_info.setVisible(bool(info))
+
+    def _on_eff_source_change(self, *_):
+        """"Shared curve" changed: the preset (stored with its coefficients)
+        or the fitted curve again — every curve row without its own curve
+        follows at once; the fitted curve stays stored."""
+        key = self.eff_source.currentData() or None
+        if key is not None and key.lower() not in efficiency_presets.PRESETS:
+            self.state.efficiency["preset"] = {"name": key}   # as loaded
+        else:
+            self.state.set_efficiency_preset(key)
+        config_bridge.set_efficiency(self.state.efficiency)
+        self._on_calibration_applied()
+        curve = efficiency_presets.curve_of(self.state.efficiency_preset()) \
+            if key else None
+        if curve is not None:
+            self.statusBar().showMessage(tr(
+                "msg.win.efficiency_preset_chosen",
+                name=efficiency_presets.display_name(key), degree=curve.degree,
+                e_min=curve.e_min_kev, e_max=curve.e_max_kev), 8000)
+        elif key is None:
+            self.statusBar().showMessage(
+                tr("msg.win.efficiency_fitted_chosen"), 5000)
 
     def _on_eff_mode_change(self, *_):
         """The mode for NEW spectra changed (A004: it switches no row)."""
@@ -4635,9 +4756,12 @@ def build_app(argv=None):
     win = ModernWindow(state)
     if os.path.exists(icon_path):
         win.setWindowIcon(QIcon(icon_path))
-    spectra, configs, _other = filetypes.split_inputs(
-        argv if argv is not None else sys.argv[1:])
-    win._open_inputs(spectra, configs)
+    # a folder among them gives its spectra (A048), as when dropped
+    skipped = []
+    spectra, configs, _other = filetypes.split_inputs(filetypes.expand_folders(
+        argv if argv is not None else sys.argv[1:], filetypes.SPECTRUM,
+        skipped=skipped))
+    win._open_inputs(spectra, configs, skipped)
     return win
 
 

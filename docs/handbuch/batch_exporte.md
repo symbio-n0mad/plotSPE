@@ -264,26 +264,42 @@ Beispiel
 
 ## HDTV-Export
 
-*Output › Export data › HDTV (.spc)* schreibt je Spektrum die **rohen** Counts,
-eine Zahl je Zeile (`<datei>-hdtv.spc`), und eine Kalibrierdatei
-(`<datei>-hdtv.spc_cal`) mit einer Zeile `Name: k0   k1   k2` je exportiertem
-Spektrum (`$MCA_CAL`, sonst `$ENER_FIT`; Override und Effizienz gehen nicht
-ein – HDTV kalibriert selbst).
+*Output › Export data › HDTV (.spc)* schreibt je Spektrum drei Dateien neben
+das Spektrum:
+
+- `<datei>-hdtv.spc`: die **rohen** Counts, eine Zahl je Zeile, dahinter die
+  Zeiten als Kommentarzeilen `# Real time <s> seconds` und
+  `# Live time <s> seconds` (HDTV überliest Zeilen mit `#`);
+- `<datei>-hdtv.spc_cal`: die Kalibrierliste für
+  `calibration position list read`, eine Zeile `<Name der .spc>: k0   k1   k2`
+  je exportiertem Spektrum. HDTV nennt ein geladenes Spektrum nach seinem
+  Dateinamen und wendet nur die Zeile mit diesem Namen an;
+- `<datei>-hdtv.cal`: die Kalibrierung dieses Spektrums in **einer** Zeile, nur
+  Zahlen (`k0 k1 k2`), für `calibration position read`.
+
+Die Koeffizienten sind die des Plots (seit A048, dieselbe Regel wie Plot und
+CSV): der Override aus *Analysis › Energy calibration…*, sonst die eigene
+Kalibrierung der Datei (`$MCA_CAL`, sonst `$ENER_FIT`), sonst die des
+Spektrums darüber in der Liste. Ein Spektrum ganz **ohne** Kalibrierung bekommt
+keine Zeile in der Kalibrierliste und keine `.cal` – die Statuszeile bzw. die
+Konsole sagt es –, damit es auch beim Wiederlesen unkalibriert bleibt (vorher
+stand dort `0 1 0`, und die Datei kam als „kalibriert, Energie = Kanal“
+zurück). Ohne ein einziges kalibriertes Spektrum entfällt die `.spc_cal`. Die
+Effizienz geht nicht ein – HDTV rechnet mit den rohen Counts. Ist einer der
+drei Namen vergeben, bekommen alle drei ein `x` mehr. Die `.spc` ist zugleich
+ein Textspektrum, das plotSPE wieder liest (Kalibrierung aus der `.spc_cal`,
+Zeiten aus den Kommentaren, auch mit weniger als 16 Kanälen; Kapitel
+{doc}`ueberblick`). Ein Ordnerlauf nimmt sie aber nicht als weiteres Spektrum,
+solange ihre Quelle daneben liegt (Kapitel {doc}`automatik`).
 
 Umsetzung
 : `plotspe/core/export.py:export_hdtv_files`,
-  `plotspe/core/export.py:_calibration_coeffs`.
+  `plotspe/gui_modern/driver.py:export_hdtv`,
+  `plotspe/gui_modern/driver.py:plot_calibrations`.
 
 % beispiel: ba-hdtv
 Beispiel
-: Spektrum `a.spe` mit (5; 7; 9) Counts und Kalibrierung
-  $(1{,}2;\ 0{,}5;\ 2\cdot 10^{-6})$: die Kalibrierdatei enthält
-  `a.spe-hdtv.spc_cal: 1.2   0.5   2e-06`.
-
-:::{note}
-Der Name vor dem Doppelpunkt ist der der **Kalibrierdatei** selbst, nicht der
-Spektrumdatei `a.spe-hdtv.spc`. Wenn HDTV in einer Kalibrierliste die Zeile über
-den Spektrumnamen zuordnet, findet es so keine – ein möglicher Grund für den
-bekannten Fehler „HDTV nimmt die Kalibrationsdatei nicht an“.
-Ungeprüft; das Handbuch beschreibt den Code.
-:::
+: Spektrum `a.spe` mit (5; 7; 9) Counts, Livetime 100 s und Kalibrierung
+  $(1{,}2;\ 0{,}5;\ 2\cdot 10^{-6})$: die Kalibrierliste enthält
+  `a.spe-hdtv.spc: 1.2   0.5   2e-06`, die `.cal` `1.2 0.5 2e-06`, die `.spc`
+  die Zahlen (5; 7; 9) und `# Live time 100 seconds`.

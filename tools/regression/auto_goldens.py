@@ -42,7 +42,7 @@ ENTRIES = [
     # csv/xlsx now land next to the source .spe (like HDTV), so the expected
     # outputs carry the tests/fixtures/ path; the file CONTENT is unchanged.
     {"key": "csv",    "mode": "Auto spe-to-csv",              "outputname": "g_csv",    "files": [M1, M2], "outputs": ["tests/fixtures/mini.csv", "tests/fixtures/mini2.csv"]},
-    {"key": "hdtv",   "mode": "Auto to HDTV",                 "outputname": "g_hdtv",   "files": [M1],     "outputs": ["tests/fixtures/mini.spe-hdtv.spc", "tests/fixtures/mini.spe-hdtv.spc_cal"]},
+    {"key": "hdtv",   "mode": "Auto to HDTV",                 "outputname": "g_hdtv",   "files": [M1],     "outputs": ["tests/fixtures/mini.spe-hdtv.spc", "tests/fixtures/mini.spe-hdtv.spc_cal", "tests/fixtures/mini.spe-hdtv.cal"]},
     {"key": "roi",    "mode": "Auto ROI count",               "outputname": "g_roi",    "files": [M1, M2], "outputs": ["g_roi.txt"]},
     # variants exercising efficiency != 1 and livetime division
     {"key": "csv_eff",    "mode": "Auto spe-to-csv", "outputname": "g_csv_eff",    "files": [M1],     "outputs": ["tests/fixtures/mini.csv"], "over": {"eff_var": "2", "divliv_var": True}},

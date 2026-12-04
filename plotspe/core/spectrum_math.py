@@ -4,7 +4,7 @@ import math
 import os
 
 from plotspe.core.roi import prepend_roi_list, trim_roi_list, parse_and_merge_intervals, find_roi
-from plotspe.core.spe import parse_file
+from plotspe.core.spe import format_seconds, parse_file, seconds, count_value
 from plotspe.core.rebin import resample_by_energy, _channel_edges
 from plotspe.core.fsutil import read_text_lines_or_none
 from plotspe.core import energy_cal
@@ -246,8 +246,8 @@ def combine_spectra_aligned(flnmlst, divisors=None, warnings=None, koeffs=None):
     ref_koeff = koeffs[0]
     n = len(ref[9])
     countlist = divide_by_efficiency(ref[9], divisors[0])
-    livet = int(ref[2].split()[0])
-    realt = int(ref[2].split()[1])
+    livet = seconds(ref[2].split()[0])
+    realt = seconds(ref[2].split()[1])
     roilist = [parse_and_merge_intervals(find_roi(flnmlst[0], texts[0]))]
     for k, filenm in enumerate(flnmlst[1:], start=1):
         spe = parsed[k]
@@ -256,8 +256,8 @@ def combine_spectra_aligned(flnmlst, divisors=None, warnings=None, koeffs=None):
             ref_koeff, n)
         for i in range(n):
             countlist[i] += resampled[i]
-        livet += int(spe[2].split()[0])
-        realt += int(spe[2].split()[1])
+        livet += seconds(spe[2].split()[0])
+        realt += seconds(spe[2].split()[1])
         roilist.append(parse_and_merge_intervals(map_rois_to_grid(
             find_roi(filenm, texts[k]), koeffs[k], ref_koeff, n,
             name=filenm, warnings=warnings)))
@@ -286,10 +286,10 @@ def subtract_spectra_aligned(flnmlst, divisors=None, koeffs=None):
     divisors = _divisors(divisors, len(flnmlst))
     texts = [read_text_lines_or_none(f) for f in flnmlst]
     parsed = [parse_file(f, t) for f, t in zip(flnmlst, texts)]
-    times = [int(p[2].split()[0]) for p in parsed]
+    times = [seconds(p[2].split()[0]) for p in parsed]
     reals = [p[2].split()[1] for p in parsed]
     min_index = times.index(min(times))
-    livet = str(times[min_index])
+    livet = format_seconds(times[min_index])
     realt = reals[min_index]
     ratios = [float(times[min_index]) / float(t) for t in times]
     koeffs = _koeffs(parsed, koeffs)
@@ -450,14 +450,16 @@ def combine_spectra(flnmlst, divisors=None, warnings=None, koeffs=None):
 				countlist[i] += value
 		else:
 			for i in range(len(temp_list[9])):
-				countlist[i] += int(temp_list[9][i])
+				countlist[i] += count_value(temp_list[9][i])
 		# jede Messzeit GENAU EINMAL summieren (Split-Messung -> Gesamtzeit)
 		meas = temp_list[2].split()
-		livet += int(meas[0])
-		realt += int(meas[1])
+		livet += seconds(meas[0])
+		realt += seconds(meas[1])
 
-	if corrected:  # rounded to whole counts, like every other result
-		countlist = [int(round(c)) for c in countlist]
+	# rounded to whole counts, like every other result (whole numbers stay
+	# as they are; decimal channel contents of a text spectrum, A045, and
+	# efficiency-corrected ones are rounded once, half to even)
+	countlist = [int(round(c)) for c in countlist]
 	if warnings is not None:  # before ref is changed below
 		text = calibration_warning(flnmlst, parsed, "add", koeffs)
 		if text:
@@ -525,7 +527,7 @@ def subtract_spectra_core(flnmlst, divisors=None, warnings=None, koeffs=None):
 			if text:
 				warnings.append(text)
 
-		timelist_int = list(map(int, timelist))
+		timelist_int = list(map(seconds, timelist))
 		# Index der kleinsten Zahl
 		min_index = timelist_int.index(min(timelist_int))
 		# Index der größten Zahl

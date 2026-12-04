@@ -191,6 +191,13 @@ Skalar (durch den Wert teilen) oder Kurve (Kanal für Kanal durch die
 eigene Kurve des Spektrums teilen, sonst durch die gemeinsame). *Effizienz für neue Spektren* und
 **Auf alle anwenden** setzen sie für alle Zeilen. *Durch Livetime teilen* zeigt Zählraten.
 
+**Gemeinsame Kurve** (Kasten *Auswertung*, auch im Effizienzdialog) wählt die
+gemeinsame Kurve: die gefittete oder eine eingebaute Vorgabe — **Danieles
+efficiency** (Ge(Li)-Detektor, 12 Linien 121,78–1408 keV, log-log Grad 2;
+außerhalb bleiben Kanäle unkorrigiert). Wählen, *Kurve* einstellen und **Auf
+alle anwenden**. Gespeichert wird sie mit ihren Koeffizienten; auf der
+Kommandozeile: `--efficiency-preset daniele`.
+
 ## ROIs und Peaks
 
 Mit **ROI anzeigen** an werden die ROIs der Dateien im Plot eingefärbt, und

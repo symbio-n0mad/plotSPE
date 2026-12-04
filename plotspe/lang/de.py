@@ -387,6 +387,19 @@ TEXTS = {
     "main.eff_apply": "Auf alle anwenden",
     "main.eff_apply_tip": (
         "Diesen Effizienzwert und Modus in jede Spektrenzeile schreiben"),
+    # A044: die gemeinsame Kurve — gefittet oder eine eingebaute Vorgabe
+    "main.eff_source_label": "Gemeinsame Kurve",
+    "main.eff_source_fitted": "Gefittete Kurve",
+    "main.eff_source_preset": "Vorgabe: {name}",
+    "main.eff_source_tip": (
+        "Die Kurve jedes Spektrums im Kurvenmodus ohne eigene Kurve: die in "
+        "Auswertung › Effizienzkurve… gefittete Kurve oder eine eingebaute "
+        "Vorgabe (mit ihren Koeffizienten gespeichert)."),
+    "main.eff_source_info": (
+        "Grad {degree}, {e_min:g}–{e_max:g} keV"),
+    "main.eff_source_info_tip": (
+        "{name}: {description}. Gültig von {e_min:g} bis {e_max:g} keV — "
+        "Kanäle außerhalb bleiben unkorrigiert."),
     # --- Main window: preview (A039)
     "main.preview_placeholder": "Hier erscheint die Vorschau.",
     "main.fullscreen_tip": "Vollbild (F11)",
@@ -725,6 +738,21 @@ TEXTS = {
     "dialog.efficiency.target_shared": (
         "gemeinsam (alle Spektren ohne eigene Kurve)"),
     "dialog.efficiency.points": "Stützstellen",
+    "dialog.efficiency.source": "Gemeinsame Kurve",
+    "dialog.efficiency.load_preset": "Vorgabe-Punkte laden",
+    "dialog.efficiency.load_preset_tip": (
+        "Die Stützstellen der gewählten Vorgabe in die Tabelle übernehmen "
+        "und ihren Grad setzen — Fitten/Anwenden speichert dann dieselbe "
+        "Kurve für das Ziel (z. B. als eigene Kurve dieses Spektrums)."),
+    "dialog.efficiency.preset_loaded": (
+        "{count} Punkte von {name} geladen (Grad {degree}) — Anwenden "
+        "speichert die Kurve für das Ziel."),
+    "dialog.efficiency.preset_chosen": (
+        "Gemeinsame Kurve: {name} ({e_min:g}–{e_max:g} keV)."),
+    "dialog.efficiency.fitted_chosen": "Gemeinsame Kurve: die gefittete Kurve.",
+    "dialog.efficiency.shared_switched": (
+        " Die gefittete Kurve ist wieder die gemeinsame Kurve (statt der "
+        "Vorgabe)."),
     "dialog.efficiency.import_csv": "CSV importieren…",
     "dialog.efficiency.import_csv_tip": (
         "2–3 Spalten je Zeile: Energie [keV], Effizienz[, σ] — getrennt "
@@ -1056,9 +1084,9 @@ TEXTS = {
         "geschrieben, ohne dieses Fenster. %s"),
     "dialog.automation.hint_mode": (
         "Automatik scharf: „%s“. Sie läuft ohne dieses Fenster, wenn plotSPE "
-        "mit Spektrendateien gestartet wird: .spe- oder .chn-Dateien auf das "
-        "Programmsymbol ziehen (eine mitgezogene .json bringt ihre eigene "
-        "Aktion mit). %s"),
+        "mit Spektrendateien gestartet wird: .spe- oder .chn-Dateien (oder "
+        "einen Ordner davon) auf das Programmsymbol ziehen (eine mitgezogene "
+        ".json bringt ihre eigene Aktion mit). %s"),
     "dialog.automation.hint_none": (
         "Die Automatik führt eine Aktion ohne dieses Fenster aus: hier "
         "wählen, plotSPE schließen (die Wahl wird gespeichert), dann plotSPE "
@@ -1079,6 +1107,7 @@ TEXTS = {
     "dialog.files.csv": "CSV-Dateien",
     "dialog.files.chn": "ORTEC-.chn-Spektren",
     "dialog.files.spe": "Maestro-.spe-Spektren",
+    "dialog.files.text": "Textspektren",
     "dialog.files.and": " und ",
     "dialog.files.all": "Alle Dateien",
     "dialog.files.plot_pdf": "PDF (*.pdf)",
@@ -1185,6 +1214,9 @@ TEXTS = {
     "msg.win.metadata_shown": "Metadaten angezeigt",
     "msg.win.metadata_saved": "Metadaten gespeichert → %s",
     "msg.win.hdtv_done": "HDTV-Export fertig",
+    "msg.win.own_exports_skipped": (
+        "%d HDTV-Export(e) von plotSPE ausgelassen — das Spektrum, aus dem "
+        "sie stammen, liegt daneben: %s"),
     "msg.win.csv_title": "csv exportieren",
     "msg.win.csv_question": (
         "Alle Spektren als .csv exportieren (Kanal, Energie, Counts, "
@@ -1280,6 +1312,13 @@ TEXTS = {
         "Effizienz %r ist keine positive Zahl — nicht angewendet"),
     "msg.win.efficiency_applied": (
         "Effizienz %s (%s) auf alle %d Spektren angewendet"),
+    "msg.win.efficiency_preset_chosen": (
+        "Gemeinsame Effizienzkurve: {name} (Grad {degree}, gültig "
+        "{e_min:g}–{e_max:g} keV, Kanäle außerhalb bleiben unkorrigiert) — "
+        "für jedes Spektrum im Kurvenmodus ohne eigene Kurve"),
+    "msg.win.efficiency_fitted_chosen": (
+        "Gemeinsame Effizienzkurve: die gefittete Kurve (Auswertung › "
+        "Effizienzkurve…)"),
     "msg.win.marker_first": "Setzen Sie zuerst den Marker auf einen Peak",
     "msg.win.fit_failed": "Fit nicht möglich: %s",
     "msg.win.no_roi_decay": (
@@ -1313,6 +1352,7 @@ TEXTS = {
     "msg.core.eff_scalar_one": "Skalar 1, keine Kurve",
     "msg.core.eff_unknown": "unbekannt ({why})",
     "msg.core.eff_scalar": "Skalar {value}",
+    "msg.core.eff_preset_curve": "Vorgabe-Kurve {name}",
     "msg.core.override_unused": (
         "Kalibrier-Override von %s nicht verwendet: %s"),
     "msg.core.cal_needs_k0_k1": "eine Kalibrierung braucht mindestens k0 k1",
@@ -1430,6 +1470,11 @@ TEXTS = {
     "msg.core.eff.activity": "activity_bq muss > 0 sein",
     "msg.core.eff.live_time": "live_time_s muss > 0 sein",
     "msg.core.eff.no_lines": "nuclide_lines ist leer",
+    "msg.core.eff.preset_unknown": (
+        "unbekannte Effizienz-Vorgabe {name!r} (bekannt: {known})"),
+    "msg.core.eff.preset.daniele.description": (
+        "Ge(Li)-Detektor, gemessen mit Am-241, Ba-133, Cs-137 und Eu-152 "
+        "(12 Linien, 121,78–1408 keV); log-log-Kurve neu gefittet (A044)"),
     "msg.core.auto.no_rebin_factor": (
         "kein Rebin-Faktor gesetzt (Einstellung \"rebin_factor\" - Spektren > "
         "Rebinning… oder Einstellungen > Automatik beim Start… speichern "
@@ -1535,6 +1580,34 @@ TEXTS = {
     "msg.core.cal.not_applicable": (
         "eine Kalibrierung vom Grad {degree} kann nicht angewandt werden - "
         "höchstens quadratisch (k0 k1 k2)"),
+    "msg.core.textspec.no_calibration": (
+        "{name}: keine Energiekalibrierung (weder {par} noch ein Eintrag in "
+        "{cal}) — Darstellung über Kanälen"),
+    "msg.core.textspec.par_unreadable": (
+        "{name}: {par} enthält keine Koeffizienten — keine Energiekalibrierung"),
+    "msg.core.textspec.par_channels": (
+        "{name}: {par} nennt keine Energieeinheit — keine Energiekalibrierung"),
+    "msg.core.textspec.par_unit": (
+        "{name}: die Kalibrierung in {par} ist in {unit}, nicht keV — nicht "
+        "verwendet"),
+    "msg.core.textspec.degree": (
+        "{name}: eine Kalibrierung vom Grad {degree} wird nicht verwendet "
+        "(höchstens quadratisch)"),
+    "msg.core.textspec.no_times": (
+        "{name}: keine Live-/Real-Zeit in der Datei (\"# Live time … seconds\") "
+        "— 0 s angenommen"),
+    "msg.core.textspec.no_live": (
+        "{name}: Livetime fehlt in der Datei — Realzeit ({seconds} s) für "
+        "beide verwendet (Totzeit 0)"),
+    "msg.core.textspec.no_real": (
+        "{name}: Realzeit fehlt in der Datei — Livetime ({seconds} s) für "
+        "beide verwendet (Totzeit 0)"),
+    "msg.core.hdtv_uncalibrated": (
+        "{name}: keine Energiekalibrierung — ohne Kalibrierung exportiert "
+        "(keine Zeile in der Kalibrierliste, keine .cal)"),
+    "msg.core.textspec.decimals": (
+        "{name}: {n} Kanalinhalte sind keine ganzen Zahlen — als Dezimalzahlen "
+        "erhalten; Add, Subtract und Rebin runden ihr Ergebnis"),
     "msg.core.chn.used_existing": "Vorhandene {name} verwendet",
     "msg.core.chn.created": "{name} angelegt",
     "msg.core.chn.differs": "{twin} weicht von {chn} ab (ältere Messung?)",
@@ -1594,6 +1667,7 @@ TEXTS = {
     "msg.console.subtract_too_few": (
         "Auto subtract: es werden mindestens zwei Spektren gebraucht."),
     "msg.console.saved": "Datei erfolgreich gespeichert als: %s",
+    "msg.console.own_export_skipped": "übersprungen: %s (Export von %s)",
     "msg.console.nothing_written": "%s: %s - nichts geschrieben.",
     "msg.console.batch_summary": (
         "%s: %d Spektren, %d Zeilen (gefunden %d, nicht gefunden %d, andere "
@@ -1649,11 +1723,10 @@ TEXTS = {
         "übersprungen, keine ROI mit bekanntem Nuklid); nichts wird "
         "geschrieben"),
     "cli.epilog": (
-        "Jeder Befehl nimmt .spe/.sep/.chn-Dateien; convert, rebin, "
-        "calibrate,\nfind-peaks, evaluate und decay nehmen auch Ordner (alle "
-        "Spektren direkt darin).\nNichts wird je überschrieben; jede "
-        "geschriebene Datei wird genannt.\n\nExit-Codes:\n"),
-    "cli.inputs": "Spektrumdateien (.spe, .sep, .chn)",
+        "Jeder Befehl nimmt .spe/.sep/.chn-Dateien und Textspektren, und "
+        "Ordner\n(alle Spektren direkt darin, ohne die eigenen HDTV-Exporte "
+        "von plotSPE).\nNichts wird je überschrieben; jede geschriebene "
+        "Datei wird genannt.\n\nExit-Codes:\n"),
     "cli.inputs_folders": "Spektrumdateien (.spe, .sep, .chn) oder Ordner",
     "cli.config": (
         "Einstellungen, Spektrenzeilen und Extras (ROIs, Kalibrierung, "
@@ -1669,6 +1742,8 @@ TEXTS = {
     "cli.efficiency": (
         "Effizienz jedes Spektrums (ein Divisor > 0); Vorgabe: 1 oder die "
         "Zeilen von --config"),
+    "cli.efficiency_preset": (
+        "eingebaute Effizienzkurve für jedes Spektrum (Kurvenmodus): {known}"),
     "cli.divide_livetime": "durch die Livetime teilen (Zählraten)",
     "cli.description": (
         "plotSPE auf der Kommandozeile: Gammaspektren ohne Fenster plotten, "
@@ -1732,9 +1807,6 @@ TEXTS = {
     "cli.target": (
         "Zielzeit (Pflicht, außer --config speichert eine je Spektrum)"),
     "cli.no_such_input": "%s: Datei oder Ordner gibt es nicht",
-    "cli.folder_not_taken": (
-        "%s ist ein Ordner; nur convert, rebin, calibrate, find-peaks, "
-        "evaluate und decay nehmen Ordner"),
     "cli.is_config": "%s ist eine Konfiguration; mit --config übergeben",
     "cli.not_a_spectrum": "%s ist keine Spektrumdatei (.spe, .sep, .chn)",
     "cli.no_spectra": "keine Spektrumdateien in %s",
@@ -1746,6 +1818,9 @@ TEXTS = {
     "cli.no_numbers": "%s: keine Zahlen angegeben",
     "cli.output_empty": "--output: der Name ist leer",
     "cli.efficiency_invalid": "--efficiency %s: keine Zahl > 0",
+    "cli.efficiency_preset_error": "--efficiency-preset: %s",
+    "cli.efficiency_preset_problem": (
+        "die Effizienz-Vorgabe von --config ist nicht nutzbar: %s"),
     "cli.evaluate_error": "evaluate: %s",
     "cli.too_few": "%s braucht mindestens zwei Spektren",
     "cli.no_target": "keine Zielzeit: --target 'YYYY-MM-DD HH:MM:SS' angeben",

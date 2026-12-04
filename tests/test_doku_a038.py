@@ -205,6 +205,19 @@ def b_kz_fehler(tmp_path, monkeypatch, capsys):
     return ["$ plotspe rebin mini.spe"] + zeilen + ["Exit-Code 2"]
 
 
+@beispiel
+def b_kz_vorgabe(tmp_path, monkeypatch, capsys):
+    shutil.copyfile(str(ROOT / "tests" / "fixtures" / "mini.spe"),
+                    str(tmp_path / "mini.spe"))
+    monkeypatch.chdir(tmp_path)
+    argv = ["export", "csv", "mini.spe", "--efficiency-preset", "foo"]
+    code, zeilen = _lauf(tmp_path, capsys, *argv)
+    assert code == cli.EXIT_USAGE == 2
+    assert os.listdir(str(tmp_path)) == ["mini.spe"]
+    assert "--efficiency-preset daniele" in " ".join(_bloecke()["kz-vorgabe"].split())
+    return ["$ plotspe " + " ".join(argv)] + zeilen + ["Exit-Code 2"]
+
+
 def _bloecke():
     text = _text()
     bloecke = {}

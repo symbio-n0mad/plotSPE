@@ -249,8 +249,10 @@ def _run_hdtv(state):
     """Auto to HDTV: one line per written file, like the other batch outputs
     (A012 — since A011 dropped the debug lines it said
     nothing at all)."""
-    for path in driver.export_hdtv(state) or ():
+    notes = []
+    for path in driver.export_hdtv(state, notes=notes) or ():
         _P._say(tr("msg.console.saved") % path)
+    _say_warnings("Auto to HDTV", notes)    # uncalibrated spectra (A048)
 
 
 def _other_arguments(args=None):
@@ -605,6 +607,37 @@ def _run_automation():
         print(tr("msg.console.error") % (mode, shown(exc)))
 
 
+#: the modes whose outputs are divided by the spectra's efficiency (A044: a
+#: chosen preset that cannot be used stops them before anything is written)
+_EFFICIENCY_MODES = frozenset({
+    "Auto plot", "Auto gp-export", "Auto ROI count", "Auto add",
+    "Auto subtract (>= 0)", "Auto subtract (neg. allowed)",
+    "Auto spe-to-csv", "Auto to xlsx", "Auto add (energy-aligned)",
+    "Auto subtract (energy-aligned, >= 0)",
+    "Auto subtract (energy-aligned, neg. allowed)", DECAY_MODE,
+})
+
+
+def efficiency_problem(state, mode):
+    """Why *mode* cannot run with the efficiency of *state* (a ``Msg``), or
+    None. The one case (A044): a built-in curve chosen as the shared curve
+    (``efficiency["preset"]``) that cannot be used — unknown name, no stored
+    curve — while a spectrum in curve mode without its own curve needs it;
+    the run would otherwise divide such a spectrum by its scalar without a
+    word."""
+    if mode not in _EFFICIENCY_MODES:
+        return None
+    from plotspe.core import efficiency_presets
+    problem = efficiency_presets.problem(
+        (getattr(state, "efficiency", None) or {}).get("preset"))
+    if problem is None:
+        return None
+    needs = any(r.eff_mode == "curve"
+                and state.own_efficiency_curve_dict(r.file_path) is None
+                for r in state.rows if r.enabled and r.file_path.strip())
+    return problem if needs else None
+
+
 def run_mode(state, mode, args=None, prefix="Automation"):
     """Run the automation mode *mode* (a key of :data:`_DISPATCH`) over the
     spectra of *state* and return what its handler returns. The modes that
@@ -613,7 +646,19 @@ def run_mode(state, mode, args=None, prefix="Automation"):
     *prefix*). *args*: the arguments of the run (the conversion names the
     other files among them; default: the command line). Exceptions are
     raised — the automation prints them, the command line (A038) turns
-    them into its exit code."""
+    them into its exit code. A chosen efficiency preset that cannot be used
+    (:func:`efficiency_problem`) writes nothing and says so."""
+    problem = efficiency_problem(state, mode)
+    if problem is not None:
+        _missing(state.get("automation_var") or mode, problem)
+        return None
+    # a text spectrum without calibration or times, with decimals (A045):
+    # the same notes as the window's status bar, on the console
+    from plotspe.core import textspec
+    for row in state.rows:
+        if row.enabled and row.file_path.strip():
+            for note in textspec.notes(row.file_path):
+                print("%s:" % prefix, shown(note))
     handler = _DISPATCH[mode]
     if args is not None and mode == configfile.CONVERT_MODE:
         handler = lambda s: _run_convert(s, args)  # noqa: E731

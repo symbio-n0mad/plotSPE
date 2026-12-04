@@ -191,6 +191,13 @@ scalar (divide by the value) or curve (divide channel by channel by the
 spectrum's own curve, else the shared one). *Efficiency for new spectra* and
 **Apply to all** set it for all rows. *Divide by livetime* shows count rates.
 
+**Shared curve** (box *Analysis*, also in the efficiency dialog) chooses the
+shared curve: the fitted one or a built-in preset — **Danieles efficiency**
+(Ge(Li) detector, 12 lines 121.78–1408 keV, log-log degree 2; outside that
+range channels stay uncorrected). Choose it, set *Curve* and press **Apply
+to all**. It is stored with its coefficients; on the command line:
+`--efficiency-preset daniele`.
+
 ## ROIs and peaks
 
 With **Display ROI** on, the ROIs of the files are coloured in the plot and

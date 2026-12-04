@@ -515,6 +515,7 @@ def save_output_file(unique_output_name, temp_list, countlist, livet, realt):
 	punkt 8 — before, one debug line per header line and per channel, more
 	than 16 000 for a 16k spectrum)."""
 	from plotspe.core import fsutil
+	from plotspe.core.spe import format_seconds
 	parts = []
 	write = parts.append
 	# Schreiben der Elemente von temp_list[10] in einzelnen Zeilen
@@ -529,7 +530,7 @@ def save_output_file(unique_output_name, temp_list, countlist, livet, realt):
 				write(line + "\n")
 
 				if line == "$MEAS_TIM:":
-					write(f"{livet} {realt}\n")
+					write("%s %s\n" % (format_seconds(livet), format_seconds(realt)))
 					skip_next = True
 		else:
 			write(temp_list[10] + "\n")
@@ -550,7 +551,7 @@ def save_output_file(unique_output_name, temp_list, countlist, livet, realt):
 				write(line + "\n")
 
 				if line == "Live Time":
-					write(str(livet) + "\n")
+					write(format_seconds(livet) + "\n")
 					skip_next = True
 		else:
 			write(temp_list[11] + "\n")
@@ -584,27 +585,33 @@ def check_and_handle_negatives(countlist, automatisch = False, subzero = False):
 CONVERSION_MODE_KINDS = {
 	configfile.CONVERT_MODE: filetypes.SPECTRUM,
 }
-# All modes that take a folder (A024: the batch evaluation, too; A031: the
-# modes that work on each spectrum or write one table for the run). Other
-# modes ignore folders.
-FOLDER_MODE_KINDS = dict(CONVERSION_MODE_KINDS, **{
-	"Auto peak evaluation": filetypes.SPECTRUM,
-	"Auto ROI evaluation": filetypes.SPECTRUM,
-	"Auto rebin": filetypes.SPECTRUM,
-	"Auto apply energy calibration": filetypes.SPECTRUM,
-	"Auto find peaks": filetypes.SPECTRUM,
-	"Auto decay correction": filetypes.SPECTRUM,
-})
+NO_AUTOMATION = "No automation"
+
+
+def folder_kind(mode):
+	"""The kind of file a folder among the arguments of the automation
+	*mode* stands for — every mode takes folders (A048; before only the
+	conversion, the batch evaluation and the modes of A031, and a folder
+	for any other mode opened the window instead of running) —, or None
+	for "No automation". An old mode name counts as its new one."""
+	mode = configfile.automation_mode_of(mode)
+	if not mode or mode == NO_AUTOMATION:
+		return None
+	return CONVERSION_MODE_KINDS.get(mode, filetypes.SPECTRUM)
 
 
 def automation_inputs(args, mode):
-	"""The spectrum arguments of an automation run in *mode*: for a mode
-	that takes folders (:data:`FOLDER_MODE_KINDS`) a folder becomes its
-	files of that kind (``filetypes.expand_folders``). An old mode name
-	counts as its new one."""
-	kind = FOLDER_MODE_KINDS.get(configfile.automation_mode_of(mode))
+	"""The spectrum arguments of an automation run in *mode*: a folder
+	becomes its files of that kind (``filetypes.expand_folders``,
+	:func:`folder_kind`). plotSPE's own HDTV exports inside a folder are
+	left out, each with a console line (A048)."""
+	kind = folder_kind(mode)
 	if kind is not None:
-		args = filetypes.expand_folders(args, kind)
+		skipped = []
+		args = filetypes.expand_folders(args, kind, skipped=skipped)
+		for export, source in skipped:
+			_say(tr("msg.console.own_export_skipped")
+				 % (export, os.path.basename(source)))
 	return filetypes.split_inputs(args)[0]
 
 
@@ -619,10 +626,9 @@ def should_run_automation():
 	one counts). Nothing is written here. A ``.json`` that cannot be used
 	means no batch run: the GUI opens and reports it.
 
-	A folder among the arguments counts only for a mode that takes folders
-	(:data:`FOLDER_MODE_KINDS`: the conversion, A022, and the batch
-	evaluation, A024) — then the run starts even when the folder holds no
-	file of that kind (the summary says so)."""
+	A folder among the arguments counts like a spectrum (every mode takes
+	folders, :func:`folder_kind`, A048) — the run starts even when the
+	folder holds no file of that kind (the summary says so)."""
 	spe_args, config_args, rest = filetypes.split_inputs(sys.argv[1:])
 	folders = [a for a in rest if os.path.isdir(a)]
 	if not spe_args and not folders:
@@ -638,10 +644,10 @@ def should_run_automation():
 		_, cfg2 = load_config()
 	settings = cfg2[0] if cfg2 else {}
 	mode = configfile.automation_mode_of(
-		settings.get("automation_var", "No automation"))
-	if mode == "No automation":
+		settings.get("automation_var", NO_AUTOMATION))
+	if mode == NO_AUTOMATION:
 		return False
-	return bool(spe_args) or mode in FOLDER_MODE_KINDS
+	return bool(spe_args) or folder_kind(mode) is not None
 
 
 def main():
@@ -661,7 +667,10 @@ def main():
 		from plotspe.automation import run_automation
 		run_automation()
 		return
-	inputs = [a for a in sys.argv[1:] if filetypes.kind_of(a)]
+	# a folder opens with its spectra (A048), like a folder dropped on
+	# the window
+	inputs = [a for a in sys.argv[1:]
+			  if filetypes.kind_of(a) or os.path.isdir(a)]
 	from plotspe.gui_modern.app import main as modern_main
 	return modern_main(inputs)
 
