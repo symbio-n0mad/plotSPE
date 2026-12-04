@@ -4524,6 +4524,8 @@ class ModernWindow(QMainWindow):
                 preset = efficiency_presets.PRESETS.get(
                     efficiency_presets.name_of(entry).lower())
                 info = tr("main.eff_source_info", **values)
+                if preset is not None and preset.valid_for_key:
+                    info += "\n" + tr(preset.valid_for_key)
                 tip = tr("main.eff_source_info_tip", name=name,
                          description=tr(preset.description_key)
                          if preset is not None else name, **values)

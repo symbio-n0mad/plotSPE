@@ -1487,6 +1487,7 @@ TEXTS = {
     "msg.core.eff.preset.daniele.description": (
         "Ge(Li)-Detektor, gemessen mit Am-241, Ba-133, Cs-137 und Eu-152 "
         "(12 Linien, 121,78–1408 keV); log-log-Kurve neu gefittet (A044)"),
+    "msg.core.eff.preset.daniele.valid_for": "gültig für Kölner Burg",
     "msg.core.auto.no_rebin_factor": (
         "kein Rebin-Faktor gesetzt (Einstellung \"rebin_factor\" - Spektren > "
         "Rebinning… oder Einstellungen > Automatik beim Start… speichern "

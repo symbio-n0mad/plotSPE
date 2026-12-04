@@ -293,7 +293,10 @@ def test_modern_rc_params():
         mpl_styles.OKABE_ITO)
     # the user's LaTeX/font settings are the same in both
     for key in old:
-        assert rc[key] == old[key], key
+        if key == "text.latex.preamble":      # A052: the style's font first
+            assert rc[key].endswith(old[key]), key
+        else:
+            assert rc[key] == old[key], key
 
 
 def test_modern_axes_grid_legend_layout():
@@ -774,3 +777,108 @@ def test_preview_stays_gnuplot_and_untouched(tmp_path):
             == plotting._preview_commands(base, data, png))
     assert (driver.build_gp_commands(modern, data)
             == driver.build_gp_commands(base, data))
+
+
+# --------------------------------------------------------------------------- #
+# A052: the modern look has its own typeface
+
+def test_a052_modern_fonts_gnuplot_unchanged():
+    s = dict(P.EXTRA_CONFIG[0], mpl_usetex=False)
+    old = mpl_backend._rc_params(s)
+    assert mpl_backend._rc_params(s, "gnuplot") == old
+    assert "font.sans-serif" not in old
+    rc = mpl_backend._rc_params(s, "modern")
+    assert rc["font.sans-serif"][0] == "Lato"
+    assert rc["font.sans-serif"][-1] == "DejaVu Sans"   # ships with mpl
+    assert rc["text.latex.preamble"] == old["text.latex.preamble"]
+
+
+@pytest.mark.parametrize("have,line", [
+    ({"lato", "helvet"}, "lato"), ({"helvet"}, "helvet"), (set(), "")])
+def test_a052_tex_font_preamble(monkeypatch, have, line):
+    from plotspe.core import mpl_styles
+    monkeypatch.setattr(mpl_styles, "_tex_has", lambda p: p in have)
+    s = dict(P.EXTRA_CONFIG[0], mpl_usetex=True, mpl_preamble=r"\usepackage{siunitx}")
+    rc = mpl_backend._rc_params(s, "modern")
+    pre = rc["text.latex.preamble"]
+    if line:
+        assert pre.startswith(r"\usepackage") and line in pre.splitlines()[0]
+        assert pre.endswith(r"\usepackage{siunitx}")
+    else:
+        assert pre == r"\usepackage{siunitx}"
+    # a .pgf keeps the document's fonts; gnuplot style never gets a font line
+    assert rc["pgf.preamble"] == r"\usepackage{siunitx}"
+    assert mpl_backend._rc_params(s, "gnuplot")["text.latex.preamble"] == \
+        r"\usepackage{siunitx}"
+
+
+def test_a052_window_and_export_use_the_same_fonts(monkeypatch):
+    from plotspe.core import mpl_styles
+    monkeypatch.setattr(mpl_styles, "_tex_has", lambda p: p == "helvet")
+    import matplotlib.pyplot as plt
+    st = _modern(_state([M1]))
+    st.settings["mpl_usetex"] = True
+    old_backend = plt.get_backend()
+    plt.switch_backend("agg")
+    saved = dict(mpl.rcParams)
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                fig = mpl_backend.show_interactive(
+                    driver.build_plot_series(st), st.settings)
+                plt.close(fig)
+            except RuntimeError:
+                pass                      # no TeX: only the rc matters here
+        assert "helvet" in mpl.rcParams["text.latex.preamble"]
+    finally:
+        mpl.rcParams.update(saved)
+        plt.switch_backend(old_backend)
+
+
+def test_a052_png_uses_an_installed_font(tmp_path):
+    from matplotlib import font_manager
+    st = _modern(_state([M1]))
+    out = str(tmp_path / "m.png")
+    mpl_backend.save(driver.build_plot_series(st), st.settings, out)
+    assert os.path.getsize(out) > 0
+    with mpl.rc_context(mpl_backend._rc_params(st.settings, "modern")):
+        used = font_manager.findfont(font_manager.FontProperties(
+            family=mpl.rcParams["font.family"]))
+    assert os.path.exists(used)
+
+
+def test_a052_window_keeps_the_modern_font_without_latex():
+    # matplotlib picks the typeface when the window draws, after the build
+    import matplotlib.pyplot as plt
+    from matplotlib import font_manager
+    from plotspe.core import mpl_styles
+    old_backend = plt.get_backend()
+    plt.switch_backend("agg")
+    saved = dict(mpl.rcParams)
+    try:
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            st = _modern(_state([M1]))
+            fig = mpl_backend.show_interactive(
+                driver.build_plot_series(st), st.settings)
+            fig.canvas.draw()
+            want = font_manager.findfont(font_manager.FontProperties(
+                family=list(mpl_styles.MODERN_FONTS)))
+            assert font_manager.findfont(fig.axes[0].xaxis.label
+                                         .get_fontproperties()) == want
+            assert mpl.rcParams["font.sans-serif"] == list(
+                mpl_styles.MODERN_FONTS)
+            plt.close(fig)
+            # the next window in the gnuplot look: matplotlib's own list
+            st = _gnuplot(_state([M1]))
+            fig = mpl_backend.show_interactive(
+                driver.build_plot_series(st), st.settings)
+            assert mpl.rcParams["font.sans-serif"] == \
+                mpl.rcParamsDefault["font.sans-serif"]
+            plt.close(fig)
+    finally:
+        mpl.rcParams.update(saved)
+        plt.switch_backend(old_backend)

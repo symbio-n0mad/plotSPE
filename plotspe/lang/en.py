@@ -1409,6 +1409,7 @@ TEXTS = {
     "msg.core.eff.preset.daniele.description": (
         "Ge(Li) detector, measured with Am-241, Ba-133, Cs-137 and Eu-152 "
         "(12 lines, 121.78–1408 keV); log-log curve refitted (A044)"),
+    "msg.core.eff.preset.daniele.valid_for": "valid for Kölner Burg",
     "msg.core.auto.no_rebin_factor": (
         "no rebin factor set (setting \"rebin_factor\" - Spectra > Rebin… or "
         "Settings > Automation at start… store it)"),

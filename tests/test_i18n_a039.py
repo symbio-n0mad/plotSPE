@@ -448,6 +448,11 @@ CONVERTED = [
 
 _GERMAN = re.compile(r"[äöüÄÖÜß]|\b(und|oder|nicht|mit|für|Datei|Spektren|"
                      r"Kanal|Einstellungen|Auswertung|Vorschau)\b")
+def _unnamed(text):
+    """*text* without proper names that carry an umlaut (A053: a place)."""
+    return text.replace("Kölner Burg", "")
+
+
 #: calls that put a text on the screen
 _SHOWS_TEXT = {"setText", "setToolTip", "setTitle", "setPlaceholderText",
                "addMenu", "addItem", "addItems", "setWindowTitle", "QLabel",
@@ -489,7 +494,8 @@ def test_no_german_literal_in_the_converted_code():
         for node in nodes:
             for n in ast.walk(node):
                 if (isinstance(n, ast.Constant) and isinstance(n.value, str)
-                        and id(n) not in docs and _GERMAN.search(n.value)):
+                        and id(n) not in docs
+                        and _GERMAN.search(_unnamed(n.value))):
                     found.append((rel, n.lineno, n.value))
     assert not found
 

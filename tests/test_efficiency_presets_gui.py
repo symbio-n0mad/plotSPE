@@ -57,7 +57,8 @@ def test_choosing_the_preset_corrects_every_curve_row(make_win, pair):
     _choose(win.eff_source, "daniele")
     assert win.state.efficiency_preset() == EP.selection("daniele")
     assert config_bridge.get_efficiency()["preset"]["curve"]["coeffs"] == [B0, B1, B2]
-    assert win.eff_source_info.text() == "degree 2, 121.78–1408 keV"
+    assert win.eff_source_info.text() == (
+        "degree 2, 121.78–1408 keV\nvalid for Kölner Burg")
     assert "uncorrected" in win.eff_source_info.toolTip()
     assert "Danieles efficiency" in win.statusBar().currentMessage()
     cols = driver.build_data_columns(win.state, win.state.enabled_filenames())
@@ -156,3 +157,22 @@ def test_applying_a_fitted_shared_curve_ends_the_preset_choice(make_win, pair):
     assert dlg.source_combo.currentData() == "" == win.eff_source.currentData()
     assert "instead of the preset" in dlg.status.text()
     dlg.close()
+
+
+def test_a053_the_preset_says_where_it_is_valid(make_win, pair):
+    from plotspe import i18n
+    old = i18n.get_language()
+    try:
+        win = make_win(_state([_row(pair[0], "1", "curve")]))
+        _choose(win.eff_source, "daniele")
+        assert win.eff_source_info.text().splitlines()[1] == \
+            "valid for Kölner Burg"
+        i18n.set_language("de")
+        _choose(win.eff_source, "")
+        _choose(win.eff_source, "daniele")
+        assert win.eff_source_info.text().splitlines()[1] == \
+            "gültig für Kölner Burg"
+        _choose(win.eff_source, "")               # the fitted curve: no note
+        assert not win.eff_source_info.text()
+    finally:
+        i18n.set_language(old)

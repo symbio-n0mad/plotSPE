@@ -138,7 +138,9 @@ Invalid fields turn **red**; plotSPE still tries the action.
 **matplotlib style** (*Plot settings > Engine*, active only with the
 matplotlib engine): the *gnuplot look* draws like the gnuplot plots;
 *Modern* draws open axes, a light grid behind the data (when Grid is on),
-minor ticks, a legend without frame and the ROIs also as light bands.
+minor ticks, a legend without frame, the ROIs also as light bands and a
+modern sans-serif typeface (Lato where installed). PDF and PNG are written
+exactly as the window shows them.
 Switching the engine to matplotlib selects *Modern* as long as you have not
 chosen a style; a style you chose stays when you switch the engine back and
 forth. Older configurations keep the gnuplot look. What you set on the

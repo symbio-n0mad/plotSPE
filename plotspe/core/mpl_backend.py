@@ -81,6 +81,11 @@ def _rc_params(settings: dict, style: str = "gnuplot") -> dict:
         "pgf.preamble": preamble,
         "text.latex.preamble": preamble,
     })
+    # A052: the style's own LaTeX font in front of the user's preamble (not
+    # in the PGF preamble: a .pgf keeps the document's fonts)
+    tex_font = mpl_styles.tex_font_preamble(style) if rc["text.usetex"] else ""
+    if tex_font:
+        rc["text.latex.preamble"] = tex_font + "\n" + preamble
     # A027: the font size of title, axis labels and tics (blank = as before)
     size = plot_style.number(settings.get("font_size", ""))
     if size is not None:
@@ -480,10 +485,15 @@ def show_interactive(spec, settings):
     import matplotlib.pyplot as plt
     from plotspe.core import mpl_styles
     # apply for the session so text renders with the chosen rcParams on redraw
-    rc = _rc_params(settings)
+    rc = _rc_params(settings, spec.get("mpl_style"))
     matplotlib.rcParams["text.usetex"] = rc["text.usetex"]
     matplotlib.rcParams["font.family"] = rc["font.family"]
     matplotlib.rcParams["text.latex.preamble"] = rc["text.latex.preamble"]
+    # matplotlib picks the typeface when it draws, after the build context
+    # has ended: the sans-serif list must stay in the session (A052), and
+    # a style without one (gnuplot) puts matplotlib's own list back
+    matplotlib.rcParams["font.sans-serif"] = rc.get(
+        "font.sans-serif", matplotlib.rcParamsDefault["font.sans-serif"])
     if "font.size" in rc:
         matplotlib.rcParams["font.size"] = rc["font.size"]
     # the style's rcParams only while the figure is built (A028): the

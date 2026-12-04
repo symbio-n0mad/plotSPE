@@ -21,8 +21,15 @@ styles, ranges, log scales, the second axes, the ROI display and the
 LaTeX/PGF settings act the same in both styles. A further style: one more
 entry in :data:`LOOKS` and :data:`STYLES`.
 
-Nothing here needs a system font or a LaTeX feature pdflatex lacks: the
-modern look changes lines, ticks, spines and layout only, not the fonts.
+Fonts (A052): "modern" also has its own typeface, so it differs from the
+gnuplot look at first sight. Without LaTeX the first installed of
+:data:`MODERN_FONTS` is used (matplotlib falls back down the list; DejaVu
+Sans ships with matplotlib, so nothing can fail). With LaTeX (usetex) the
+``lato`` package is put in front of the user's preamble when the TeX
+installation has it, else Helvetica (``helvet``, part of every standard
+TeX); a PGF file keeps the document's own fonts. A font family the user set
+(other than "sans-serif") and their own preamble still win. The export uses
+the same fonts as the window: what you see is what the file gets.
 """
 
 from __future__ import annotations
@@ -38,6 +45,10 @@ UNCHOSEN = ""
 #: deficiencies; for spectra that come without a colour of their own
 OKABE_ITO = ("#0072b2", "#e69f00", "#009e73", "#d55e00", "#cc79a7",
              "#56b4e9", "#f0e442", "#000000")
+
+#: sans-serif fonts of the modern look, first installed one wins; the last
+#: one ships with matplotlib
+MODERN_FONTS = ("Lato", "Inter", "Source Sans 3", "Noto Sans", "DejaVu Sans")
 
 #: what each style means for the backend (plotspe.core.mpl_backend). The
 #: "gnuplot" values are exactly the constants the backend used before A028.
@@ -69,6 +80,7 @@ LOOKS = {
             "xtick.minor.visible": True,
             "ytick.minor.visible": True,
             "legend.frameon": False,
+            "font.sans-serif": list(MODERN_FONTS),
             "axes.prop_cycle": None,      # the palette, see rc_params()
         },
         "line_width": 1.25,
@@ -121,6 +133,40 @@ def rc_params(name) -> dict:
         from cycler import cycler
         rc["axes.prop_cycle"] = cycler(color=list(look(name)["palette"]))
     return rc
+
+
+_TEX_PACKAGES = {}
+
+
+def _tex_has(package) -> bool:
+    """Whether the TeX installation has ``package.sty`` (asked once)."""
+    if package not in _TEX_PACKAGES:
+        import shutil
+        import subprocess
+        found = False
+        if shutil.which("kpsewhich"):
+            try:
+                out = subprocess.run(
+                    ["kpsewhich", package + ".sty"], capture_output=True,
+                    text=True, timeout=10).stdout
+                found = bool(out.strip())
+            except Exception:
+                found = False
+        _TEX_PACKAGES[package] = found
+    return _TEX_PACKAGES[package]
+
+
+def tex_font_preamble(name) -> str:
+    """LaTeX lines that set the style's sans-serif font for usetex text
+    (empty for gnuplot and where the TeX installation has neither package;
+    then LaTeX's own sans font stays)."""
+    if name != MODERN:
+        return ""
+    if _tex_has("lato"):
+        return r"\usepackage[defaultsans]{lato}"
+    if _tex_has("helvet"):
+        return r"\usepackage[scaled=0.95]{helvet}"
+    return ""
 
 
 def fill_colors(series, name):

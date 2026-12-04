@@ -60,7 +60,9 @@ class EfficiencyPreset:
 
     ``key`` is what configurations and the command line use, ``name`` the
     name shown (the same in every language), ``description_key`` the
-    catalogue key of the description (detector, sources, evaluation)."""
+    catalogue key of the description (detector, sources, evaluation),
+    ``valid_for_key`` that of a short note on where the curve is valid
+    (shown under the choice in the window; empty: none)."""
 
     key: str
     name: str
@@ -71,6 +73,7 @@ class EfficiencyPreset:
     ndf: int
     points: tuple
     excluded: tuple = ()
+    valid_for_key: str = ""
 
     @property
     def e_min_kev(self) -> float:
@@ -108,6 +111,7 @@ DANIELE = EfficiencyPreset(
     key="daniele",
     name="Danieles efficiency",
     description_key="msg.core.eff.preset.daniele.description",
+    valid_for_key="msg.core.eff.preset.daniele.valid_for",
     degree=2,
     coeffs=(-3.1120469591203426, 1.008835668814892, -0.15791218200020943),
     chi2=0.22114667230979906,

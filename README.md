@@ -333,7 +333,7 @@ such as `\n` (line break) or octal escapes (`\316\274`) no longer work there;
 the enhanced markup `_ ^ { } @ & ~` (sub-/superscript …) still does. *Custom
 commands* are sent verbatim, escapes included.
 
-**Zooming in the preview.** Turn the **mouse wheel** over  the plot area of the
+**Zooming in the preview.** Turn the **mouse wheel** over the plot area of the
 preview: the x axis zooms about the point under the pointer (wheel forward =
 in, back = out; with *Logscale x* in log space), touchpads zoom in fine steps.
 **Ctrl+wheel** (macOS: **⌘+wheel**) zooms y like the ↑↓ keys: it scales the
@@ -577,7 +577,9 @@ matplotlib engine) chooses how matplotlib plots look:
 - **Modern** — open axes (no top/right frame, except where a second axis
   sits), a light grid behind the data (when *Grid* is on), minor ticks
   outside, a legend without frame, ROIs additionally as light bands,
-  constrained layout.
+  constrained layout, and its own typeface (Lato, else Inter, Source Sans 3,
+  Noto Sans or DejaVu Sans; with LaTeX the `lato` package, else Helvetica;
+  a PGF file keeps the fonts of your document). Window and export look the same.
 
 Switching the engine to matplotlib selects *Modern* while no style has been
 chosen; a chosen style (also the gnuplot look) stays when the engine is
