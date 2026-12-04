@@ -236,7 +236,9 @@ def test_automation_rows_take_the_template_axis(trio, monkeypatch):
                    {"file_path": "y.spe", "y_axis": "kaputt"},
                    {"file_path": "", "button_color": None}],
                   [dict(DEFAULTS)])
-    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, c, a])
+    import shutil
+    a2 = shutil.copyfile(a, a[:-4] + "_kopie.spe")  # a second, distinct file (A051 reads a twice-given file once)
+    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, c, a2])
     state = automation._state_from_args()
     assert [r.y_axis for r in state.rows] == [2, 1, 1, 1]
 

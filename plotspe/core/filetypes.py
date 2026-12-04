@@ -161,6 +161,68 @@ def own_export_source(path):
     return source
 
 
+def file_identity(path):
+    """What makes two paths the same file: device and inode of an existing
+    file (also a second spelling, a link, another letter case on a
+    case-blind file system), else the normalised absolute path."""
+    name = os.fspath(path) if isinstance(path, os.PathLike) else str(path)
+    try:
+        st = os.stat(name)
+    except (OSError, ValueError):
+        st = None
+    if st is not None and st.st_ino:
+        return ("file", st.st_dev, st.st_ino)
+    return ("path", os.path.normcase(os.path.realpath(name)))
+
+
+def unique_paths(paths, duplicates=None):
+    """*paths* with every file only once, at its first place (A051: a file
+    named twice, or named and inside a folder given as well, would be
+    added twice or subtracted from itself). Each path left out is appended
+    to the list *duplicates* (if given)."""
+    seen, out = set(), []
+    for path in paths:
+        key = file_identity(path)
+        if key in seen:
+            if duplicates is not None:
+                duplicates.append(path)
+            continue
+        seen.add(key)
+        out.append(path)
+    return out
+
+
+def same_measurement_spe(chn_path, spe_path):
+    """True when the ``.spe`` *spe_path* holds the measurement of the
+    ``.chn`` *chn_path* (``chn.spe_matches``: the same counts, live and
+    real time within a second) — the conversion of one into the other, or
+    Maestro's two files of one measurement. An unreadable file: False."""
+    from plotspe.core import chn
+    try:
+        return chn.spe_matches(spe_path, chn.read_chn(chn_path))
+    except Exception:  # noqa: BLE001 — unreadable: not the same
+        return False
+
+
+def _twins_of(folder, entries):
+    """``{chn entry: spe entry}`` of *entries* (files of *folder*): a
+    ``.chn`` whose ``.spe``/``.sep`` of the same name (extension in any
+    letter case) holds the same measurement (:func:`same_measurement_spe`)."""
+    spes = {}
+    for entry in entries:
+        stem, ext = os.path.splitext(entry)
+        if ext.lower() in SPE_EXTENSIONS:
+            spes.setdefault(stem, entry)
+    out = {}
+    for entry in entries:
+        stem, ext = os.path.splitext(entry)
+        if ext.lower() in CHN_EXTENSIONS and stem in spes:
+            if same_measurement_spe(os.path.join(folder, entry),
+                                    os.path.join(folder, spes[stem])):
+                out[entry] = spes[stem]
+    return out
+
+
 def _of_kind(folder, entry, kind, extensions):
     """True if *entry* of *folder* is a file of *kind* (by the end of its
     name; a spectrum also when it is a text spectrum)."""
@@ -184,7 +246,7 @@ def split_inputs(paths):
     return spectra, configs, rest
 
 
-def expand_folders(paths, kind, skipped=None):
+def expand_folders(paths, kind, skipped=None, twins=None):
     """*paths* with every existing folder replaced by its files of *kind*
     (A022: a folder among the arguments of a conversion), in place.
 
@@ -198,7 +260,14 @@ def expand_folders(paths, kind, skipped=None):
     beside them (:func:`own_export_source`, A048) — they would count the
     same measurement twice. Each one left out is appended to the list
     *skipped* (if given) as ``(export, source)``. A file named on its own
-    is never left out."""
+    is never left out.
+
+    *twins* (a list, A051): a folder gives a ``.chn`` only once with its
+    ``.spe`` of the same name that holds the same measurement
+    (:func:`same_measurement_spe`) — the ``.spe`` is taken (it is what
+    every export works on, and it carries the ROIs); each ``.chn`` left out
+    is appended as ``(chn, spe)``. Without the list both count (the
+    conversion works on files, not measurements)."""
     extensions = tuple(extensions_of(kind))
     out = []
     for path in paths:
@@ -211,8 +280,13 @@ def expand_folders(paths, kind, skipped=None):
         except OSError:
             continue
         found = [e for e in entries if _of_kind(name, e, kind, extensions)]
+        pairs = (_twins_of(name, found)
+                 if twins is not None and kind == SPECTRUM else {})
         for entry in sorted(found, key=lambda e: (e.lower(), e)):
             full = os.path.join(name, entry)
+            if entry in pairs:
+                twins.append((full, os.path.join(name, pairs[entry])))
+                continue
             source = own_export_source(full) if kind == SPECTRUM else None
             if source is not None:
                 if skipped is not None:

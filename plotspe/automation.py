@@ -28,7 +28,7 @@ from plotspe.core import auto_outputs, chn, configfile, decay, filetypes
 from plotspe.core.configfile import show_roi_of, y_axis_of
 from plotspe.core.gnuplot_backend import (
     GnuplotTimeout, gp, gp_path, remove_quietly, run_script, run_script_writing,
-    write_temp_data)
+    screen_available, write_temp_data)
 from plotspe.core.gnuplot_script import timeout_message
 from plotspe.gui_modern import config_bridge, driver
 from plotspe import i18n
@@ -69,6 +69,19 @@ def _state_from_args():
     return state_for_run(args, config1, config2, applied)
 
 
+def run_settings(config2):
+    """The settings of a run: ``config2[0]`` over the program's defaults
+    (``plotSPE.EXTRA_CONFIG``) — a key the configuration lacks (written by
+    hand, or older than the key) takes its default for this run (A051:
+    without ``offset_var`` "Auto plot" failed with ``float(None)``). Only
+    the run gets them; the stored file is not touched."""
+    import copy
+    settings = copy.deepcopy(_P.EXTRA_CONFIG[0])
+    if config2 and isinstance(config2[0], dict):
+        settings.update(config2[0])
+    return settings
+
+
 def state_for_run(args, config1, config2, applied=None):
     """The working state of a run over the spectrum paths *args* (folders
     already expanded): the settings of ``config2[0]``, the i-th ``config1``
@@ -77,7 +90,7 @@ def state_for_run(args, config1, config2, applied=None):
     from the state *applied* — or, without one, from the stored config. The
     automation (``_state_from_args``) and the command line
     (:mod:`plotspe.cli`, A038) build their state here."""
-    settings = dict(config2[0]) if config2 else {}
+    settings = run_settings(config2)
     state = GuiState(rows=[], settings=settings)
     if applied is not None:
         state.user_rois = applied.user_rois
@@ -130,6 +143,11 @@ def state_for_run(args, config1, config2, applied=None):
 # no GUI waiting on it, it only must not hang for ever (see _run_plot).
 AUTO_PLOT_TIMEOUT_S = 300
 
+# The file an "Auto plot" for the window writes where no window can be shown
+# (A051): PNG, the same the matplotlib engine writes for the window target —
+# opens in every image viewer and browser.
+NO_SCREEN_TARGET = "png"
+
 
 def _run_plot(state):
     """Auto plot: write the data file and run gnuplot once over the driver's
@@ -140,12 +158,26 @@ def _run_plot(state):
     matplotlib can make) the plot is rendered to ``<outputname>.<ext>`` via the
     matplotlib backend instead.
 
+    Without a screen (:func:`~plotspe.core.gnuplot_backend.screen_available`,
+    A051) the gnuplot window would wait for ever: the plot goes to a PNG
+    file instead (output name by the rule of the png target), said on the
+    console with its path.
+
     Returns True when the plot was made (the command line's exit code,
     A038), False when not."""
     files = state.enabled_filenames()
     if not files:
         return False
     target = state.get("outputradio")
+    no_screen = False
+    if (target == "interactive window"
+            and state.get("plot_engine", "gnuplot") != "matplotlib"
+            and not screen_available()):
+        no_screen = True
+        state = state.copy()        # the caller's state keeps its target
+        state.set("outputradio", NO_SCREEN_TARGET)
+        target = NO_SCREEN_TARGET
+        print(tr("msg.console.plot_no_screen"))
     if target == "pgf" or state.get("plot_engine", "gnuplot") == "matplotlib":
         from plotspe.core import mpl_backend
         from plotspe.core.fsutil import ensure_unique_filename
@@ -175,7 +207,7 @@ def _run_plot(state):
         # `set output` never took effect. Output names resolve against the cwd.
         try:
             # a failed run removes the output files it started (A010)
-            proc, _outputs, missing = run_script_writing(
+            proc, outputs, missing = run_script_writing(
                 cmds, os.getcwd(), timeout=timeout, runner=run_script)
         except GnuplotTimeout:
             # e.g. a `pause -1` in the custom commands: on Windows it waits
@@ -196,7 +228,12 @@ def _run_plot(state):
         # where the plot should have gone (A010)
         print(tr("msg.console.plot_not_written")
               % ", ".join(os.path.abspath(p) for p in missing))
-    return proc.returncode == 0 and not missing
+    ok = proc.returncode == 0 and not missing
+    if ok and no_screen:
+        # the user asked for a window: where the plot went instead
+        for path in outputs:
+            print(tr("msg.console.plot_wrote") % os.path.abspath(path))
+    return ok
 
 
 def _say_warnings(prefix, warnings):
@@ -577,13 +614,44 @@ def run_automation():
     return. Any exception is printed rather than raised so a batch of files
     started from a file manager does not pop an unhandled-exception dialog.
     The console lines are in :func:`console_language` (A041); the language
-    before is restored afterwards."""
+    before is restored afterwards. Returns the exit code of the program:
+    1 when the mode needs gnuplot and it is missing (A049,
+    :func:`gnuplot_problem`), else 0."""
     previous = i18n.get_language()
     i18n.set_language(console_language())
     try:
-        _run_automation()
+        _say_config_elsewhere()
+        return _run_automation()
     finally:
         i18n.set_language(previous)
+
+
+def _say_config_elsewhere():
+    """A ``plotConfig.json`` beside the program that is not read (its
+    folder cannot be written, A051): say where the settings come from now —
+    only when the run uses the stored settings (no ``.json`` among the
+    arguments)."""
+    from plotspe.core import config_location
+    if filetypes.split_inputs(sys.argv[1:])[1]:
+        return
+    note = config_location.elsewhere_note(_P.CONFIG_LOCATION)
+    if note is not None:
+        _P._say(shown(note))
+
+
+def gnuplot_problem(state, mode):
+    """Why *mode* cannot run here because gnuplot is missing (a ``Msg``
+    that says how to install it), or None (A049). Only "Auto plot" with
+    the gnuplot engine needs gnuplot; a PGF file or the matplotlib engine
+    do not, nor does any other mode (the gp export only writes the
+    script)."""
+    if mode != "Auto plot":
+        return None
+    if (state.get("outputradio") == "pgf"
+            or state.get("plot_engine", "gnuplot") == "matplotlib"):
+        return None
+    from plotspe.core import gnuplot_backend
+    return gnuplot_backend.missing_gnuplot()
 
 
 def _run_automation():
@@ -591,7 +659,7 @@ def _run_automation():
         state = _state_from_args()
     except config_bridge.ConfigError as exc:
         print(tr("msg.console.config_not_applied") % shown(exc))
-        return
+        return 0
     # an old mode name runs as its new one (A024; configfile normalises a
     # loaded config already — this covers a state made otherwise)
     mode = configfile.automation_mode_of(
@@ -599,12 +667,21 @@ def _run_automation():
     state.set("automation_var", mode)
     handler = _DISPATCH.get(mode)
     if handler is None:
-        return
+        # a mode this program does not know (written by hand, from a newer
+        # version): say so instead of a run that does nothing (A051)
+        print(tr("msg.console.unknown_mode") % mode)
+        return 1
     print(tr("msg.console.mode") % mode)
+    problem = gnuplot_problem(state, mode)
+    if problem is not None:
+        # said before anything is written, with what to do (A049)
+        print(tr("msg.console.error") % (mode, shown(problem)))
+        return 1
     try:
         run_mode(state, mode)
     except Exception as exc:  # noqa: BLE001 — batch runs must not crash-dialog
         print(tr("msg.console.error") % (mode, shown(exc)))
+    return 0
 
 
 #: the modes whose outputs are divided by the spectra's efficiency (A044: a

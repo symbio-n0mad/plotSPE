@@ -210,7 +210,10 @@ def test_matplotlib_save_into_a_protected_folder_names_it(tmp_path, cwd, monkeyp
 def test_automation_reports_the_write_error(tmp_path, cwd, monkeypatch, capsys):
     src = str(tmp_path / "mini.spe")
     shutil.copyfile(os.path.join(FIXTURES, "mini.spe"), src)
-    monkeypatch.setattr(sys, "argv", ["plotSPE.py", src, src])
+    # a second file: the same one twice counts once (A051)
+    other = str(tmp_path / "mini_b.spe")
+    shutil.copyfile(src, other)
+    monkeypatch.setattr(sys, "argv", ["plotSPE.py", src, other])
     monkeypatch.setattr(P, "load_config", lambda: ([], [dict(
         DEFAULTS, automation_var="Auto add",
         outputname=os.path.join("fehlt", "res"))]))

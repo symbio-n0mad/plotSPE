@@ -1214,6 +1214,11 @@ TEXTS = {
     "msg.win.metadata_shown": "Metadaten angezeigt",
     "msg.win.metadata_saved": "Metadaten gespeichert → %s",
     "msg.win.hdtv_done": "HDTV-Export fertig",
+    "msg.win.same_measurement_skipped": (
+        "%d .chn-Datei(en) ausgelassen — die .spe daneben enthält jeweils "
+        "dieselbe Messung: %s"),
+    "msg.win.duplicates_skipped": (
+        "%d Datei(en) doppelt angegeben, einmal übernommen: %s"),
     "msg.win.own_exports_skipped": (
         "%d HDTV-Export(e) von plotSPE ausgelassen — das Spektrum, aus dem "
         "sie stammen, liegt daneben: %s"),
@@ -1270,6 +1275,13 @@ TEXTS = {
     "msg.win.roi_done": "ROI-Zählung fertig",
     "msg.win.converted": "%d %s-Datei%s konvertiert",
     "msg.win.plot_shown": "Plot angezeigt",
+    # --- A049: gnuplot missing at the start of the window
+    "msg.win.gnuplot_missing_title": "gnuplot nicht gefunden",
+    "msg.win.gnuplot_missing_status": (
+        "gnuplot nicht gefunden — keine Vorschau (siehe Hinweis; Hilfe › Über plotSPE)"),
+    "msg.win.gnuplot_way_out": (
+        "Bis dahin kann die matplotlib-Engine „Plot anzeigen“ und „Plot "
+        "speichern…“ zeichnen: Plot-Einstellungen › Engine."),
     "msg.win.mpl_missing_title": "matplotlib nicht verfügbar",
     "msg.win.mpl_missing": (
         "Die matplotlib-Engine braucht das Paket 'matplotlib'.\nInstallieren "
@@ -1509,6 +1521,21 @@ TEXTS = {
         "Installieren Sie gnuplot und legen Sie es in den PATH, oder — für "
         "eine Windows-exe — legen Sie vor dem Bau mit packaging/build.bat "
         "einen Ordner gnuplot/ (mit bin/gnuplot.exe) ins Hauptverzeichnis."),
+    # --- A049: gnuplot missing — what to do, per platform
+    "msg.core.gnuplot_missing": (
+        "gnuplot konnte nicht gestartet werden (versucht: {exe!r}) — die "
+        "Vorschau und die Plots der gnuplot-Engine brauchen es. {install}"),
+    "msg.core.gnuplot_install.windows": (
+        "Installieren Sie gnuplot von http://www.gnuplot.info (das "
+        "Windows-Installationsprogramm; \"Add application directory to your "
+        "PATH\" ankreuzen) und starten Sie plotSPE neu."),
+    "msg.core.gnuplot_install.macos": (
+        "Installieren Sie gnuplot, z. B. mit Homebrew: brew install gnuplot — "
+        "und starten Sie plotSPE neu."),
+    "msg.core.gnuplot_install.linux": (
+        "Installieren Sie gnuplot mit der Paketverwaltung Ihrer Distribution, "
+        "z. B. sudo apt install gnuplot (Debian/Ubuntu) oder sudo dnf install "
+        "gnuplot (Fedora) — und starten Sie plotSPE neu."),
     "msg.core.batch.not_positive": (
         "{what} muss eine positive Zahl sein, nicht {value}"),
     "msg.core.batch.what_tolerance": "Toleranz",
@@ -1564,6 +1591,8 @@ TEXTS = {
     "dialog.about.docs_missing": (
         "Dokumentation: noch nicht gebaut — <code>{command}</code>"),
     "dialog.about.powered": "mit gnuplot und PySide6",
+    # A049: where the settings are saved
+    "dialog.about.config": "Einstellungen: <code>{path}</code>",
     # --- A042: the last English console texts of the core
     "msg.core.calibrations_differ": (
         "WARNUNG: Die Spektren haben verschiedene Energiekalibrierungen "
@@ -1602,6 +1631,15 @@ TEXTS = {
     "msg.core.textspec.no_real": (
         "{name}: Realzeit fehlt in der Datei — Livetime ({seconds} s) für "
         "beide verwendet (Totzeit 0)"),
+    "msg.core.live_exceeds_real": (
+        "{name}: die Livetime ({live} s) ist länger als die Realzeit "
+        "({real} s) — Totzeit als 0 angezeigt; die Raten rechnen mit den "
+        "angegebenen Zeiten"),
+    "msg.core.config_elsewhere": (
+        "Die Einstellungen neben dem Programm ({old}) werden nicht gelesen: "
+        "der Ordner ist nicht beschreibbar. plotSPE speichert seine "
+        "Einstellungen jetzt in {new} — kopieren Sie die Datei dorthin, um "
+        "sie mitzunehmen."),
     "msg.core.hdtv_uncalibrated": (
         "{name}: keine Energiekalibrierung — ohne Kalibrierung exportiert "
         "(keine Zeile in der Kalibrierliste, keine .cal)"),
@@ -1668,6 +1706,17 @@ TEXTS = {
         "Auto subtract: es werden mindestens zwei Spektren gebraucht."),
     "msg.console.saved": "Datei erfolgreich gespeichert als: %s",
     "msg.console.own_export_skipped": "übersprungen: %s (Export von %s)",
+    "msg.console.same_measurement_skipped": (
+        "übersprungen: %s (dieselbe Messung wie %s)"),
+    "msg.console.duplicate_skipped": "doppelt angegeben, einmal verwendet: %s",
+    "msg.console.plot_no_screen": (
+        "Auto plot: kein Bildschirm — der Plot wird statt ins Fenster in "
+        "eine PNG-Datei geschrieben (Ausgabe pdf oder png wählen, um selbst "
+        "zu entscheiden)."),
+    "msg.console.unknown_mode": (
+        "Unbekannte Automatik %r — nichts getan. Wählen Sie eine im Fenster "
+        "(Einstellungen › Automatik beim Start…) oder nutzen Sie die "
+        "Kommandozeile (plotspe --help)."),
     "msg.console.nothing_written": "%s: %s - nichts geschrieben.",
     "msg.console.batch_summary": (
         "%s: %d Spektren, %d Zeilen (gefunden %d, nicht gefunden %d, andere "
@@ -1832,6 +1881,48 @@ TEXTS = {
     "cli.no_matplotlib": (
         "die matplotlib-Engine braucht matplotlib (pip install matplotlib, "
         "oder das Extra plotspe[mpl])"),
+    # --- A049: gnuplot missing, the self-test
+    "cli.gnuplot_way_out": "Oder mit --engine matplotlib plotten.",
+    "cli.selftest": (
+        "die Installation prüfen (Module, Nukliddaten, gnuplot, Qt, "
+        "Übersetzungen, Kurzanleitungen, Lizenz, Konfigurationsordner) und "
+        "beenden: 0 = alles OK, 1 = etwas fehlt"),
+    "cli.selftest.title": "plotSPE {version} Selbsttest (Python {python}, {system})",
+    "cli.selftest.ok": "OK",
+    "cli.selftest.missing": "FEHLT",
+    "cli.selftest.modules": "Module: {count} importiert",
+    "cli.selftest.modules_failed": (
+        "Module: {failed} von {count} nicht importierbar — {names}"),
+    "cli.selftest.nucdb": (
+        "Nukliddaten: {count} Nuklide, Datenversion {version} ({location})"),
+    "cli.selftest.nucdb_failed": "Nukliddaten: {error}",
+    "cli.selftest.gnuplot": "gnuplot: {version} unter {exe}",
+    "cli.selftest.gnuplot_silent": (
+        "gnuplot: {exe} ist da, aber '{exe} --version' antwortet nicht"),
+    "cli.selftest.gnuplot_failed": "gnuplot nicht nutzbar: {problem}",
+    "cli.selftest.qt": (
+        "Qt: Plattform-Plugin {platform!r} gestartet (PySide6 {version})"),
+    "cli.selftest.qt_failed": "Qt: {error}",
+    "cli.selftest.catalog": "Übersetzungen: {languages}, je {count} Texte",
+    "cli.selftest.catalog_failed": "Übersetzungen: {error}",
+    "cli.selftest.catalog_lacks": "{language} fehlen {count} Texte",
+    "cli.selftest.qt_translation": "Qt-eigene Texte (OK, Abbrechen …): {path}",
+    "cli.selftest.qt_translation_failed": (
+        "Qt-eigene Texte: {file} nicht gefunden in {folder} — OK, Abbrechen … "
+        "bleiben englisch"),
+    "cli.selftest.guides": "Kurzanleitungen: {paths}",
+    "cli.selftest.guides_failed": "Kurzanleitungen: nicht gefunden — {paths}",
+    "cli.selftest.license": "Lizenz: {path}",
+    "cli.selftest.license_failed": "Lizenz: LICENSE nicht gefunden (gesucht in {path})",
+    "cli.selftest.config": "Konfiguration: {path} ({kind}), Ordner beschreibbar",
+    "cli.selftest.config_failed": (
+        "Konfiguration: {path} ({kind}) — der Ordner fehlt oder ist nicht "
+        "beschreibbar, Einstellungen können nicht gespeichert werden"),
+    "cli.selftest.kind.environment": "über PLOTSPE_CONFIG",
+    "cli.selftest.kind.program": "neben dem Programm",
+    "cli.selftest.kind.user": "Einstellungsordner des Benutzers",
+    "cli.selftest.result_ok": "Ergebnis: alles OK",
+    "cli.selftest.result_missing": "Ergebnis: {count} × FEHLT",
     "cli.coefficients_error": "--coefficients: %s",
     "cli.error": "plotspe: Fehler: %s",
     "cli.written": "Geschrieben: %s",

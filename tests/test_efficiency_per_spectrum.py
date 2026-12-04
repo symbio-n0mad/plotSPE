@@ -712,7 +712,9 @@ def test_automation_rows_take_template_efficiency_else_eff_var(pair, monkeypatch
     P.save_config([{"file_path": "x.spe", "efficiency": "4", "eff_mode": "curve"},
                    {"file_path": "", "button_color": None}],
                   [dict(DEFAULTS, eff_var="3")])
-    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, a])
+    import shutil
+    a2 = shutil.copyfile(a, a[:-4] + "_kopie.spe")  # a second, distinct file (A051 reads a twice-given file once)
+    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, a2])
     state = automation._state_from_args()
     assert [(r.efficiency, r.eff_mode) for r in state.rows] == [
         ("4", "curve"), ("3", "scalar"), ("3", "scalar")]

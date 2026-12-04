@@ -400,6 +400,8 @@ def test_interactive_auto_plot_waits_for_the_window(monkeypatch):
         return Done()
 
     monkeypatch.setattr(automation, "run_script", fake_run_script)
+    # with a screen (A051: without one the plot goes to a file)
+    monkeypatch.setattr(automation, "screen_available", lambda: True)
     automation._run_plot(_state(outputradio="interactive window"))
     (cmds, timeout), = seen
     assert cmds[-1] == "pause mouse close" and timeout is None

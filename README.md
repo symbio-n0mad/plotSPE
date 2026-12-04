@@ -131,21 +131,45 @@ missing or not a spectrum, unusable `--config`; nothing written — `3`
 nothing to write. The full reference (all options) is the handbook chapter
 *Kommandozeile* (`docs/handbuch/kommandozeile.md`).
 
-## Standalone executable
+## Program package
 
-The PyInstaller setup lives in [`packaging/`](packaging/) — see
-[`packaging/README.md`](packaging/README.md) for full instructions. In short, on
-Windows: install the requirements plus `pyinstaller`, drop a portable `gnuplot/`
-folder into the repo root (it gets bundled), and run `packaging\build.bat`; the
-result appears under `dist/`. The same spec builds on macOS/Linux via
-`packaging/build.sh`. tkinter is deliberately **not** bundled.
+A program that runs without Python — built with PyInstaller, see
+[`packaging/README.md`](packaging/README.md):
+
+- **Linux:** `packaging/build.sh` makes one file
+  `dist/plotSPE-<version>-x86_64.AppImage`: start it for the window,
+  `plotSPE-….AppImage --cli …` is the command line. gnuplot comes from the
+  system.
+- **Windows:** `packaging\build.bat` makes `dist/plotSPE-<version>-windows.zip`,
+  a portable folder with the window `plotSPE.exe` and the command line
+  `plotspe-cli.exe`; a `gnuplot/` folder in the repo root is bundled.
+- **macOS:** `packaging/build.sh` makes `dist/plotSPE.app` and `dist/plotSPE/`.
+- **GitHub Actions** builds the AppImage and the zip on demand and for a tag
+  `v*` (`.github/workflows/package.yml`; the Windows zip with gnuplot).
+
+Each build ends with the self-test (`--selftest`: modules, nuclide data,
+gnuplot, translations, settings folder, Qt). tkinter is deliberately **not**
+bundled; nothing is signed.
 
 ## Configuration file
 
 On first start the program loads **default settings**. On normal exit (window
-close) all current settings are written to `plotConfig.json` next to the
-executable. Settings are saved **only** on a clean exit, not on a forced kill.
-If something is misconfigured, just delete `plotConfig.json` to reset to defaults.
+close) all current settings are written to `plotConfig.json`. Settings are
+saved **only** on a clean exit, not on a forced kill. If something is
+misconfigured, just delete `plotConfig.json` to reset to defaults.
+
+Where it is (A049; *Help > About* and `plotspe --selftest` show the path):
+
+- **next to the program** when you run it from the source tree, from a
+  portable Windows folder, or when a `plotConfig.json` is already there —
+  as long as that folder can be written;
+- otherwise in your **user settings folder**: `%APPDATA%\plotSPE` (Windows),
+  `~/Library/Application Support/plotSPE` (macOS),
+  `$XDG_CONFIG_HOME/plotSPE` or `~/.config/plotSPE` (Linux) — for the
+  packaged program on Linux/macOS, a read-only AppImage, `Program Files` and
+  a `pip install` into `site-packages`;
+- the environment variable `PLOTSPE_CONFIG` names another file and wins
+  (the tests use it).
 
 `plotConfig.json` is and stays the **one** file the program saves into. It is
 protected against loss:

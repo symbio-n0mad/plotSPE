@@ -36,7 +36,7 @@ from plotspe.core.fsutil import ensure_unique_filename, write_to_file, get_file_
 from plotspe.core.export import csv_to_xlsx, csv_export_files, build_roi_report, write_roi_report, export_hdtv_files
 from plotspe.core.gnuplot_backend import gp
 from plotspe.core.validation import is_valid_range_bound, is_valid_offset, is_valid_efficiency, is_valid_probability, is_valid_border_width, is_loadable_spe_name
-from plotspe.core import configfile, filetypes
+from plotspe.core import config_location, configfile, filetypes
 from plotspe.i18n import shown, tr
 
 # Import-time default only: the length of DEFAULT_CONFIG's blank template and
@@ -292,18 +292,16 @@ MPL_DEFAULT_PREAMBLE = r"""\usepackage{amsmath}
 \usepackage{xcolor}
 \providecommand{\mathdefault}[1]{#1}"""
 
-if getattr(sys, 'frozen', False):  # Wenn das Programm als .exe ausgeführt wird
-    app_path = os.path.dirname(sys.executable)
-else:  # Wenn das Skript direkt mit Python ausgeführt wird
-    app_path = os.path.dirname(os.path.abspath(__file__))
-app_path = app_path.replace("\\","/")
-# Datei zum Speichern der Konfiguration
-CONFIG_FILE = os.path.join(app_path, 'plotConfig.json')
-CONFIG_FILE = CONFIG_FILE.replace("\\","/")
-# PLOTSPE_CONFIG (if set) points the program at another config file - used by
-# the test suite and the golden harnesses so they never touch the real one.
-if os.environ.get("PLOTSPE_CONFIG"):
-	CONFIG_FILE = os.environ["PLOTSPE_CONFIG"]
+# The folder of the program: beside the executable when frozen, otherwise
+# beside this file.
+app_path = config_location.program_dir(__file__)
+# Datei zum Speichern der Konfiguration (A049): PLOTSPE_CONFIG (the test
+# suite and the golden harnesses point it elsewhere), beside the program
+# (source tree, portable Windows folder, an existing file) or the user's
+# settings folder (packaged program, AppImage, Program Files, pip install)
+# - the rule is plotspe.core.config_location
+CONFIG_LOCATION = config_location.config_location(app_path)
+CONFIG_FILE = CONFIG_LOCATION.path
 
 tmp_file = os.path.join(app_path, 'tmp.dat')
 tmp_file = tmp_file.replace("\\","/")
@@ -604,15 +602,29 @@ def automation_inputs(args, mode):
 	"""The spectrum arguments of an automation run in *mode*: a folder
 	becomes its files of that kind (``filetypes.expand_folders``,
 	:func:`folder_kind`). plotSPE's own HDTV exports inside a folder are
-	left out, each with a console line (A048)."""
+	left out, each with a console line (A048).
+
+	A051: every file only once, at its first place (named twice, or named
+	and inside a folder given as well — a Subtract never takes a spectrum
+	from itself), and a folder gives a ``.chn`` with its ``.spe`` of the
+	same measurement only once (the ``.spe``) — except in the conversion,
+	which works on files; each with a console line."""
 	kind = folder_kind(mode)
 	if kind is not None:
 		skipped = []
-		args = filetypes.expand_folders(args, kind, skipped=skipped)
+		twins = None if configfile.automation_mode_of(mode) in CONVERSION_MODE_KINDS else []
+		args = filetypes.expand_folders(args, kind, skipped=skipped, twins=twins)
 		for export, source in skipped:
 			_say(tr("msg.console.own_export_skipped")
 				 % (export, os.path.basename(source)))
-	return filetypes.split_inputs(args)[0]
+		for chn_path, spe_path in twins or ():
+			_say(tr("msg.console.same_measurement_skipped")
+				 % (chn_path, os.path.basename(spe_path)))
+	duplicates = []
+	spectra = filetypes.unique_paths(filetypes.split_inputs(args)[0], duplicates)
+	for path in duplicates:
+		_say(tr("msg.console.duplicate_skipped") % path)
+	return spectra
 
 
 def should_run_automation():
@@ -662,11 +674,18 @@ def main():
 	The classic tkinter GUI was removed in 2026-07: switching between the Qt and
 	tkinter toolkits inside one frozen Windows exe broke Tcl initialisation
 	(``init.tcl`` not found), and the author chose to keep only the modern GUI.
+
+	Returns the exit code: the automation's (1 when its mode needs gnuplot
+	and gnuplot is missing, A049) or the window's. ``--selftest`` runs the
+	self-test of the command line instead (A049, also in the packaged
+	program).
 	"""
+	if "--selftest" in sys.argv[1:]:
+		from plotspe import cli
+		return cli.main(sys.argv[1:])
 	if should_run_automation():
 		from plotspe.automation import run_automation
-		run_automation()
-		return
+		return run_automation()
 	# a folder opens with its spectra (A048), like a folder dropped on
 	# the window
 	inputs = [a for a in sys.argv[1:]
@@ -676,4 +695,4 @@ def main():
 
 
 if __name__ == "__main__":
-	main()
+	sys.exit(main())

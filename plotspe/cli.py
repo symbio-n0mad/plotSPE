@@ -193,6 +193,8 @@ def build_parser():
                         version="plotspe %s" % _version())
     parser.add_argument("--lang", choices=LANGUAGES, default=None,
                         help=tr("cli.lang"))
+    parser.add_argument("--selftest", action="store_true",
+                        help=tr("cli.selftest"))
     sub = parser.add_subparsers(dest="command", metavar="COMMAND")
 
     sp = _command(sub, "plot", tr("cli.plot"))
@@ -590,12 +592,15 @@ def _plot_engine_problem(state):
         if not mpl_backend.matplotlib_available():
             return tr("cli.no_matplotlib")
         return None
-    import shutil
-    from plotspe.core import gnuplot_backend
-    exe = gnuplot_backend.gnuplot_executable()
-    if not (os.path.isfile(exe) or shutil.which(exe)):
-        return shown(gnuplot_backend._not_found_message(exe))
-    return None
+    from plotspe.core import gnuplot_backend, mpl_backend
+    problem = gnuplot_backend.missing_gnuplot()
+    if problem is None:
+        return None
+    # how to install it, and the way out when there is one (A049)
+    text = shown(problem)
+    if mpl_backend.matplotlib_available():
+        text += " " + tr("cli.gnuplot_way_out")
+    return text
 
 
 def _watched(inputs, spectra, settings):
@@ -718,6 +723,9 @@ def _main(argv):
         code = exc.code
         return code if isinstance(code, int) else (EXIT_OK if code is None
                                                    else EXIT_USAGE)
+    if args.selftest:                   # A049
+        from plotspe import selftest
+        return selftest.run()
     if args.command is None:
         parser.print_help(sys.stderr)
         return EXIT_USAGE

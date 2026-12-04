@@ -36,7 +36,10 @@ Effizienz, korrigiert den Zerfall und exportiert nach csv, xlsx, HDTV und als
 gnuplot-Skript. Jede Aktion kann auch ohne Fenster laufen („Automatik“).
 
 gnuplot muss installiert sein (im `PATH`; das Windows-Programm bringt sein
-eigenes mit). Dateiendungen werden in jeder Schreibweise erkannt (`.spe`, `.SPE`,
+eigenes mit); fehlt es, sagt das Fenster es einmal beim Start, mit dem Weg zur
+Installation. Die Einstellungen speichert das Programm in `plotConfig.json` —
+wo, zeigt *Hilfe > Über plotSPE*; `plotspe --selftest` prüft die Installation.
+Dateiendungen werden in jeder Schreibweise erkannt (`.spe`, `.SPE`,
 `.Spe`, `.chn`, `.json`, …). Eine Datei, die plotSPE selbst benennt (Addieren,
 Subtrahieren, Rebinning, der ROI-Bericht, die Datenexporte, Auto plot), überschreibt nie
 eine vorhandene: stattdessen wird ein `x` an den Namen gehängt. Wo Sie die
@@ -378,6 +381,13 @@ sind in jeder Sprache dieselben.
 
 Die n-te Datei nimmt die n-te gespeicherte Spektrenzeile als Vorlage (Farbe, Legendentext,
 Effizienz).
+
+Jede Datei zählt einmal: zweimal oder einzeln und noch einmal über ihren Ordner
+angegeben, wird sie an ihrer ersten Stelle verwendet (ein Subtract zieht ein
+Spektrum nie von sich selbst ab); eine `.chn` neben ihrer `.spe` derselben Messung
+zählt als diese `.spe`. Ohne Bildschirm (z. B. über ssh) schreibt *Auto plot* ins
+Fenster stattdessen eine PNG-Datei und nennt sie. Ein unbekannter Modus tut nichts
+und sagt es.
 
 **Umwandeln.** *Auto spe/chn convert* macht aus jeder `.spe` eine `.chn` und
 aus jeder `.chn` eine `.spe` — die Richtung folgt der Endung jeder Datei, also dürfen

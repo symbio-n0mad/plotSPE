@@ -1,11 +1,18 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for the modern plotSPE GUI (Windows / Linux / macOS).
+"""PyInstaller spec for plotSPE (Windows / Linux / macOS).
 
 Build from the repo root:  pyinstaller --clean --noconfirm packaging/plotspe.spec
-(or use packaging/build.sh / build.bat). Output lands in dist/.
+(or use packaging/build.sh / build.bat, which build the HTML handbook first).
+Output lands in dist/plotSPE/ (macOS: dist/plotSPE.app).
 
 What it does:
-- one windowed executable (no terminal window), named plotSPE.
+- one folder (onedir: starts fast, nothing is unpacked at each start) with
+  two programs sharing the same libraries (A049):
+  plotSPE - the window (windowed, no terminal window; with spectra and a
+  stored automation method it runs that batch action), and
+  plotspe-cli - the command line with a console (``plotspe.cli:main``, the
+  same as ``plotspe`` of a pip installation); ``plotspe-cli --selftest``
+  checks the built program.
 - bundles the data files the app loads by ``__file__``-relative path
   (gui_modern/assets/*, docs/user-guide.md and user-guide.de.md for Help >
   Quick guide, the built handbook for Help > Documentation when it exists,
@@ -18,9 +25,12 @@ What it does:
   root at build time, it is bundled at gnuplot/ so the app finds it via
   ``sys._MEIPASS`` (see core/gnuplot_backend.py). On Linux/macOS gnuplot is used
   from PATH at runtime, so nothing is bundled.
+- Qt's own translations (qtbase_*.qm: OK, Cancel ... in German, A040) at the
+  place PySide6 looks for them in the bundle.
 - an optional icon: packaging/icon.ico (Windows) or icon.icns (macOS).
 """
 
+import glob
 import os
 import sys
 
@@ -46,6 +56,21 @@ datas = [
 _handbook = os.path.join(ROOT, 'docs', 'handbuch', '_build', 'html')
 if os.path.isdir(_handbook):
     datas.append((_handbook, os.path.join('docs', 'handbuch', '_build', 'html')))
+else:
+    print('NOTE: the HTML handbook is not built - Help > Documentation of this '
+          'build will say how to build it. Build it first with: '
+          'python docs/handbuch/bauen.py (needs requirements-docs.txt)')
+
+# Qt's own texts (OK, Cancel, Yes, No ...) in the window's language (A040):
+# qtbase_<language>.qm, taken along explicitly to where PySide6 looks for them
+# in the bundle (QLibraryInfo TranslationsPath = PySide6/Qt/translations)
+try:
+    from PySide6.QtCore import QLibraryInfo
+    _qt_translations = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    for _qm in sorted(glob.glob(os.path.join(_qt_translations, 'qtbase_*.qm'))):
+        datas.append((_qm, os.path.join('PySide6', 'Qt', 'translations')))
+except ImportError:
+    pass
 
 # the nuclide data come from the nucdb package (A025): its database is package
 # data, which PyInstaller only takes along when told
@@ -84,11 +109,7 @@ for _name in (('icon.icns',) if sys.platform == 'darwin' else ('icon.ico',)):
     if os.path.isfile(_cand):
         _icon = _cand
 
-a = Analysis(
-    # entry_plotspe.py launches the modern PySide6 GUI (the only GUI), or runs a
-    # headless batch action when started with .spe args + a stored automation
-    # method. The classic tkinter GUI was removed.
-    [os.path.join(ROOT, 'packaging', 'entry_plotspe.py')],
+_analysis = dict(
     pathex=[ROOT],
     binaries=[],
     datas=datas,
@@ -106,14 +127,19 @@ a = Analysis(
     excludes=['tkinter', '_tkinter', 'Tkinter', 'FixTk', 'tcl', 'tk', 'pandas'],
     noarchive=False,
 )
-pyz = PYZ(a.pure)
+
+# entry_plotspe.py launches the modern PySide6 GUI (the only GUI), or runs a
+# headless batch action when started with .spe args + a stored automation
+# method. The classic tkinter GUI was removed.
+a = Analysis([os.path.join(ROOT, 'packaging', 'entry_plotspe.py')], **_analysis)
+# entry_cli.py: the command line plotspe-cli (A049)
+c = Analysis([os.path.join(ROOT, 'packaging', 'entry_cli.py')], **_analysis)
 
 exe = EXE(
-    pyz,
+    PYZ(a.pure),
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,  # onedir: the libraries go into COLLECT
     name='plotSPE',
     debug=False,
     bootloader_ignore_signals=False,
@@ -124,10 +150,33 @@ exe = EXE(
     icon=_icon,
 )
 
+exe_cli = EXE(
+    PYZ(c.pure),
+    c.scripts,
+    [],
+    exclude_binaries=True,
+    name='plotspe-cli',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    console=True,           # the command line: its output in the terminal
+    icon=_icon,
+)
+
+# one folder dist/plotSPE/ with both programs; what both need is there once
+coll = COLLECT(
+    exe, a.binaries, a.datas,
+    exe_cli, c.binaries, c.datas,
+    strip=False,
+    upx=True,
+    name='plotSPE',
+)
+
 # macOS: also wrap it as a .app bundle
 if sys.platform == 'darwin':
     app = BUNDLE(
-        exe,
+        coll,
         name='plotSPE.app',
         icon=_icon,
         bundle_identifier='de.plotspe.modern',

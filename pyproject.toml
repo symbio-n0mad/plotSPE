@@ -55,5 +55,12 @@ include = ["plotspe", "plotspe.*"]
 [tool.setuptools.package-data]
 "plotspe.gui_modern" = ["assets/*"]
 
+# Die Kurzanleitungen (Hilfe > Kurzanleitung, F1) liegen in docs/, ausserhalb
+# des Pakets; in einer pip-Installation (Wheel) kommen sie als Datendateien
+# nach <prefix>/share/plotspe/docs/ (A051). Das Programm findet sie dort ueber
+# die Paket-Metadaten (plotspe.gui_modern.app.user_guide_path), wie LICENSE.
+[tool.setuptools.data-files]
+"share/plotspe/docs" = ["docs/user-guide.md", "docs/user-guide.de.md"]
+
 [tool.setuptools.dynamic]
 version = { attr = "plotspe.__version__" }

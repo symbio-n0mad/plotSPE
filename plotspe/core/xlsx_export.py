@@ -327,9 +327,17 @@ def _parameters(wb, ws, spec, st):
           text=True)
     p.add("Live time", "LiveTime", spec.live_time, "s", is_input=True)
     p.add("Real time", "RealTime", spec.real_time, "s", is_input=True)
-    p.add("Dead time", "DeadTimePct",
-          '=IF(RealTime>0,100*(RealTime-LiveTime)/RealTime,"")',
-          "% of the real time (formula)", fmt="0.000")
+    if spec.live_time > spec.real_time:
+        # a live time longer than the real time (faulty file): the dead
+        # time is shown as 0, not negative (A051); the rates keep the times
+        p.add("Dead time", "DeadTimePct",
+              '=IF(RealTime>0,MAX(0,100*(RealTime-LiveTime)/RealTime),"")',
+              "% of the real time (formula); live time > real time: "
+              "shown as 0", fmt="0.000")
+    else:
+        p.add("Dead time", "DeadTimePct",
+              '=IF(RealTime>0,100*(RealTime-LiveTime)/RealTime,"")',
+              "% of the real time (formula)", fmt="0.000")
     p.add("Channels", "Channels", "=COUNT(Spec_Channel)",
           "number of channels (formula)")
 

@@ -10,46 +10,30 @@ from plotspe.i18n import Msg, tr
 # csv_to_xlsx below loads pandas only when it is called (A007).
 
 
-def _calibration_coeffs(spedata, as_str=False):
-	"""Ermittelt die Kalibrierkoeffizienten (k0, k1, k2) aus einem geparsten
-	Spektrum genau wie zuvor die GUI-Closures: erst aus $MCA_CAL ([7][1]),
-	sonst aus $ENER_FIT ([6]). Bei ``as_str=True`` werden Strings zurueckgegeben
-	(HDTV-Semantik: str(float(...))), sonst Floats (CSV-Semantik)."""
-	if as_str:
-		koeff0 = '0'
-		koeff1 = '1'
-		koeff2 = '0'
-	else:
-		koeff0 = 0
-		koeff1 = 1
-		koeff2 = 0
+def _calibration_coeffs(spedata):
+	"""Ermittelt die Kalibrierkoeffizienten (k0, k1, k2) als Floats aus einem
+	geparsten Spektrum genau wie zuvor die GUI-Closures: erst aus $MCA_CAL
+	([7][1]), sonst aus $ENER_FIT ([6]); ohne beide (0, 1, 0). Nur noch der
+	CSV-Export nutzt sie (A051: der String-Zweig des frueheren HDTV-Exports
+	hatte keinen Aufrufer mehr)."""
+	koeff0 = 0
+	koeff1 = 1
+	koeff2 = 0
 	try:
 		float(spedata[7][1].split()[1])
-		if as_str:
-			koeff0 = str(float(spedata[7][1].split()[0]))
-			koeff1 = str(float(spedata[7][1].split()[1]))
-		else:
-			koeff0 = (float(spedata[7][1].split()[0]))
-			koeff1 = (float(spedata[7][1].split()[1]))
+		koeff0 = (float(spedata[7][1].split()[0]))
+		koeff1 = (float(spedata[7][1].split()[1]))
 		try:
-			if as_str:
-				koeff2 = str(float(spedata[7][1].split()[2]))
-			else:
-				koeff2 = (float(spedata[7][1].split()[2]))
+			koeff2 = (float(spedata[7][1].split()[2]))
 		except:
 			print(tr("msg.console.third_coefficient"))
 	except:
 		try:
-			if as_str:
-				koeff0 = str(float(spedata[6].split()[0]))
-				koeff1 = str(float(spedata[6].split()[1]))
-			else:
-				koeff0 = (float(spedata[6].split()[0]))
-				koeff1 = (float(spedata[6].split()[1]))
+			koeff0 = (float(spedata[6].split()[0]))
+			koeff1 = (float(spedata[6].split()[1]))
 		except:
 			print(tr("msg.console.no_coefficients"))
 	return koeff0, koeff1, koeff2
-
 
 def _per_file(efficy, n):
 	"""The efficiency of each of *n* files: one value for all (the former
@@ -111,7 +95,7 @@ def csv_export_files(flnmlst, efficy, divliv, calibrations=None):
 		# [0] is the full input path, [1] only the bare basename
 		dateiname = ensure_unique_filename(
 			os.path.splitext(spedatalist[i][0])[0] + '.csv')
-		own = _calibration_coeffs(spedatalist[i], as_str=False)
+		own = _calibration_coeffs(spedatalist[i])
 		lines = []
 		# the file's own coefficients k0 k1 k2 (A020: before, the Python
 		# list of the raw $MCA_CAL lines, "['3\\n', '0.0 1.0 0.0\\n']")

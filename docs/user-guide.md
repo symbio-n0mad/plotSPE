@@ -36,7 +36,10 @@ efficiency, corrects for decay and exports to csv, xlsx, HDTV and gnuplot
 scripts. Every action can also run without the window ("Automation").
 
 gnuplot must be installed (on the `PATH`; the Windows executable brings its
-own). File extensions are recognised in any letter case (`.spe`, `.SPE`,
+own); if it is missing, the window says so once at start, with how to
+install it. Your settings are saved in `plotConfig.json` — where, shows
+*Help > About*; `plotspe --selftest` checks the installation.
+File extensions are recognised in any letter case (`.spe`, `.SPE`,
 `.Spe`, `.chn`, `.json`, ...). A file plotSPE names itself (Add up,
 Subtract, Rebin, the ROI report, the data exports, Auto plot) never overwrites an
 existing one: an `x` is appended to the name instead. Where you pick the
@@ -378,6 +381,12 @@ are the same in every language.
 
 The n-th file takes the n-th stored spectrum row as template (colour, label,
 efficiency).
+
+Every file counts once: given twice, or on its own and again through its
+folder, it is used at its first place (a subtract never takes a spectrum from
+itself); a `.chn` beside its `.spe` of the same measurement counts as that
+`.spe`. Without a screen (e.g. over ssh) *Auto plot* to the window writes a
+PNG file instead and names it. An unknown mode does nothing and says so.
 
 **Converting.** *Auto spe/chn convert* turns every `.spe` into a `.chn` and
 every `.chn` into a `.spe` — the direction follows each file's extension, so

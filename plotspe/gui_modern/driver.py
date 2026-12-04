@@ -26,7 +26,8 @@ from datetime import datetime
 from plotspe.core import mpl_styles, plot_style
 from plotspe.core.gnuplot_backend import gp, gp_path
 from plotspe.core.spe import (
-    format_seconds, parse_file, parse_meta, parse_text_file, seconds)
+    dead_time, format_seconds, live_exceeds_real_note, parse_file, parse_meta,
+    parse_text_file, seconds)
 from plotspe.core.roi import (
     parse_and_merge_intervals, find_roi, sum_values_by_ranges,
 )
@@ -2029,10 +2030,13 @@ def decay_evaluate(state, path, net, net_sigma, line, target=None,
 
 def _dead_percent(live, real, ndigits):
     """Dead time in percent of the real time, rounded — None for a real time
-    of 0 (a measurement that never ran; "0 0" in ``$MEAS_TIM``)."""
+    of 0 (a measurement that never ran; "0 0" in ``$MEAS_TIM``). Never
+    below 0: a live time longer than the real time shows 0 (A051)."""
     real = float(real)
     if real == 0:
         return None
+    if float(live) > real:
+        return 0.0
     return round(100 * (real - float(live)) / real, ndigits)
 
 
@@ -2118,13 +2122,20 @@ def metadata(state):
         combined_string += meta_info
         combined_string += "\nMEAS_TIM:live:" + live
         live_s, real_s = seconds(live), seconds(real)
-        dead_s = format_seconds(real_s - live_s)
+        # shown never below 0 (A051), with a note; the sums keep the times
+        dead_value, longer = dead_time(live_s, real_s)
+        dead_s = format_seconds(dead_value)
+        if longer:
+            longer = shown(live_exceeds_real_note(
+                os.path.basename(str(filen)), live_s, real_s))
         fulllive.append(live_s)
         combined_string += " real:"
         fullreal.append(real_s)
         combined_string += real
         combined_string += "\ndead:" + dead_s
         combined_string += " average-dead%:" + _dead_text(live, real)
+        if longer:
+            combined_string += "\n" + longer
         combined_string += "\n\n"
 
         info = "Name: " + str(parsed[1]) + " \n"
@@ -2142,8 +2153,10 @@ def metadata(state):
         info += " MEAS_TIM:live:" + live
         info += " real:" + real
         info += " dead: " + dead_s
-        deadtime += real_s - live_s
+        deadtime += dead_value
         info += " average-dead%: " + _dead_text(live, real)
+        if longer:
+            info += " " + longer
         dead = _dead_percent(live, real, 4)
         if dead is not None:
             deadtimep.append(dead)

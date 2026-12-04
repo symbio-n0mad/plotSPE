@@ -105,7 +105,10 @@ $$ (ue-totzeit)
 Erklärung
 : Gerundet auf drei Nachkommastellen. Eine Realtime von 0 (eine Messung, die
   nie lief, `$MEAS_TIM: 0 0`) gibt keinen Wert („n/a“) statt einer Division
-  durch 0.
+  durch 0. Ist die Livetime länger als die Realtime (eine fehlerhafte Datei),
+  zeigen „Show metadata“, der Zerfallsdialog und der xlsx-Export die Totzeit
+  als 0 mit einem Hinweis statt negativ (A051); die Raten rechnen weiter mit
+  den angegebenen Zeiten.
 
 Umsetzung
 : `plotspe/gui_modern/driver.py:_dead_percent` (aufgerufen über

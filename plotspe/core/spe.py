@@ -37,6 +37,24 @@ def format_seconds(value):
 	return ("%.6f" % value).rstrip("0").rstrip(".")
 
 
+def dead_time(live, real):
+	"""``(dead, longer)``: the dead time real − live (seconds, as
+	numbers), never below 0 — and whether the live time is longer than the
+	real time (A051: a faulty file or text spectrum showed a negative dead
+	time). Only what is shown is limited; rates and sums use the times as
+	given."""
+	longer = live > real
+	return (0 if longer else real - live), longer
+
+
+def live_exceeds_real_note(name, live, real):
+	"""The note for a spectrum whose live time is longer than its real
+	time (a ``Msg``), shown where its dead time is shown (A051)."""
+	from plotspe.i18n import Msg
+	return Msg("msg.core.live_exceeds_real", name=name,
+			   live=format_seconds(live), real=format_seconds(real))
+
+
 def parse_file(filepath, lines=None): #spe dateien generell einlesen mit bedingungen vom anfang
 	"""The parsed spectrum of *filepath* (the list layout every caller
 	indexes), or None when it cannot be read. *lines* are the file's lines

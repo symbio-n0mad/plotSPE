@@ -14,12 +14,14 @@ plotspe rebin messungen/ --factor 4
 plotspe evaluate peaks messungen/ --energies 661.7,1332.5 --format xlsx
 ```
 
-Aufrufen lässt er sich auf drei Wegen, alle gleichwertig:
+Aufrufen lässt er sich auf vier Wegen, alle gleichwertig:
 
 - `plotspe …` nach `pip install -e .[gui,mpl]` im Programmordner (die Datei
   `pyproject.toml` legt die Befehle `plotspe` und `plotspe-gui` an und holt
   NucDB v1.4.0 von GitHub mit; gnuplot kommt von Hand dazu, siehe `requirements.txt`);
 - `python -m plotspe …` aus dem Programmordner, ohne Installation;
+- `plotspe-cli …` im Programmpaket (`dist/plotSPE/`, neben dem Fenster
+  `plotSPE`, A049; im Linux-AppImage `plotSPE-….AppImage --cli …`, A050);
 - `plotspe-gui` öffnet das **Fenster** (wie `python -m plotspe.gui_modern`).
 
 `python plotSPE.py` und das Programmpaket bleiben, wie sie waren: Dateien darauf
@@ -69,7 +71,10 @@ steht im Kapitel {doc}`automatik`. Alle Befehle nehmen `.spe`-, `.sep`- und
 `.chn`-Dateien und Textspektren (Kapitel {doc}`ueberblick`, auch ohne Endung,
 wenn ein `<name>_par` daneben liegt) und, seit A048, auch Ordner (alle Spektren
 direkt darin, nach Namen; die `_par`-Dateien nicht und die eigenen HDTV-Exporte
-neben ihrer Quelle nicht – Kapitel {doc}`automatik`).
+neben ihrer Quelle nicht – Kapitel {doc}`automatik`). Jede Datei zählt
+einmal, auch zweimal oder einzeln und über ihren Ordner genannt; ein `.chn`
+neben seiner `.spe` derselben Messung zählt als diese `.spe` (A051).
+`plot --format window` ohne Bildschirm schreibt eine PNG-Datei.
 
 | Befehl | Automatik-Modus | Optionen |
 |---|---|---|
@@ -120,6 +125,7 @@ Beispiel
 | `--help` | Hilfe zum Befehl (auch `plotspe --help`) |
 | `--version` | nur `plotspe --version`: die Programmversion (dieselbe wie *Help › About*) |
 | `--lang` | nur vor dem Befehl: Sprache der Hilfe und der Meldungen, `en` oder `de` (Vorrang vor `language` der `--config` und `PLOTSPE_LANG`) |
+| `--selftest` | nur ohne Befehl: prüft die Installation (Module, Nukliddaten, gnuplot, Qt, Übersetzungen, Kurzanleitungen, Lizenz, Konfigurationsordner) – eine Zeile je Punkt `OK`/`FEHLT`, Exit-Code 0 oder 1; siehe unten |
 
 Die Version steht an **einer** Stelle, `plotspe/__init__.py:__version__`; About,
 `--version` und `pyproject.toml` lesen sie dort.
@@ -136,6 +142,40 @@ Die Version steht an **einer** Stelle, `plotspe/__init__.py:__version__`; About,
 Umsetzung
 : `plotspe/cli.py:EXIT_CODES`; ob etwas geschrieben wurde, entscheidet der
   Vergleich der Ordner vor und nach dem Lauf (`plotspe/cli.py:_new_files`).
+
+## Selbsttest
+
+```text
+plotspe --selftest              # im Programmpaket: plotspe-cli --selftest
+                                # im AppImage: plotSPE-….AppImage --selftest
+plotspe --lang de --selftest
+```
+
+prüft in einem Lauf, ohne Fenster und in wenigen Sekunden, ob alles da ist,
+was das Programm braucht – eine Zeile je Punkt, `OK` oder `FEHLT` (englisch
+`MISSING`), Exit-Code `0` (alles OK) oder `1`:
+
+| Punkt | geprüft |
+|---|---|
+| Module | jedes Modul von `plotspe` und `plotSPE` lässt sich importieren |
+| Nukliddaten | die NucDB-Datenbank öffnet sich; Zahl der Nuklide, Datenversion, Ort |
+| gnuplot | gefunden und `gnuplot --version` antwortet; sonst, wie man es installiert |
+| Übersetzungen | jede Sprache des Katalogs hat alle Texte |
+| Qt-eigene Texte | `qtbase_de.qm` (OK, Abbrechen … auf Deutsch) dort, wo Qt sucht |
+| Kurzanleitungen | `docs/user-guide.md` und `user-guide.de.md` (bei `pip install`: `<prefix>/share/plotspe/docs/`, über die Paket-Metadaten gefunden) |
+| Lizenz | `LICENSE` beim Programm (bei `pip install`: in den Paket-Metadaten) |
+| Konfiguration | Pfad der `plotConfig.json`, woher er kommt, Ordner beschreibbar |
+| Qt | startet mit dem Plattform-Plugin `offscreen` |
+
+Umsetzung
+: `plotspe/selftest.py:CHECKS`; auch `python plotSPE.py --selftest` und das
+  Fenster-Programm des Pakets (`plotSPE --selftest`) führen ihn aus.
+
+Fehlt gnuplot, endet `plot` (gnuplot-Engine, nicht PGF) mit Exit-Code `1` und
+der Meldung, wie man gnuplot installiert (und dem Ausweg `--engine matplotlib`,
+wenn matplotlib da ist); alle anderen Befehle brauchen gnuplot nicht. Die
+Automatik (Dateien auf `plotSPE` gezogen) endet bei *Auto plot* ebenso mit
+Exit-Code `1`.
 
 ## Beispiele
 

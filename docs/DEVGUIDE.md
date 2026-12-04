@@ -732,7 +732,17 @@ sondern wird in die Zeilen einer Maestro-`.spe` übersetzt — alles Weitere
   Fenster ebenso beim Ablegen und als Startargument (`app._inputs_from_mime`,
   `app.build_app`). Eigene HDTV-Exporte neben ihrer Quelle lässt
   `expand_folders` aus (`filetypes.own_export_source`, Liste `skipped` für die
-  Konsolenzeile bzw. Statuszeile).
+  Konsolenzeile bzw. Statuszeile). A051: mit der Liste `twins` auch ein `.chn`
+  neben seiner `.spe` derselben Messung (`filetypes.same_measurement_spe` über
+  `chn.spe_matches`; nicht in der Umwandlung), und `filetypes.unique_paths`
+  nimmt jede Datei einmal (Gerät + Inode, sonst normalisierter Pfad) —
+  `plotSPE.automation_inputs` (Automatik, CLI) und `app._spectrum_inputs`
+  (Fenster).
+- **Ohne Bildschirm (A051):** `gnuplot_backend.screen_available()` (Linux:
+  `DISPLAY`/`WAYLAND_DISPLAY`; `QT_QPA_PLATFORM=offscreen|minimal` überall
+  ohne). `automation._run_plot` schreibt dann statt des Fensters PNG
+  (`NO_SCREEN_TARGET`); Tests, die das Fenster-Skript prüfen, setzen
+  `screen_available` auf True.
 - **Tests:** `tests/chn_bytes.py` baut `.chn`-Bytes Feld für Feld *unabhängig*
   vom Leser; `python tests/chn_bytes.py` erzeugt `tests/fixtures/mini.chn`
   (inhaltsgleich zu `mini.spe`) neu. Gleichheit `.spe` ↔ `.chn` prüft
@@ -744,8 +754,10 @@ sondern wird in die Zeilen einer Maestro-`.spe` übersetzt — alles Weitere
 → **`docs/user-guide.md`** (englische Kurzdoku, A032) und **`docs/user-guide.de.md`**
 (deutsch, A041, gleiche Überschriften). Help → „Quick guide“ (F1) zeigt die der
 eingestellten Sprache offline in einem QTextBrowser (`app.py`, `_build_help_dialog`,
-Pfad über `user_guide_path()`); im PyInstaller-Paket liegen beide unter `docs/`
-(`packaging/plotspe.spec`). Neue Funktionen ergänzen in beiden einen knappen Absatz.
+Pfad über `user_guide_path()`/`guides_dir()`); im PyInstaller-Paket liegen beide unter `docs/`
+(`packaging/plotspe.spec`), im Wheel als Datendateien unter
+`<prefix>/share/plotspe/docs/` (`pyproject.toml`, `[tool.setuptools.data-files]`,
+gefunden über die Paket-Metadaten, A051). Eine neue Sprache gehört in alle drei. Neue Funktionen ergänzen in beiden einen knappen Absatz.
 Help → „Documentation“ (A042) öffnet das HTML-Handbuch mit `QDesktopServices`; den
 Pfad nennt nur `handbook_index_path()` (`docs/handbuch/_build/html/index.html`, wie
 `bauen.py`), fehlt es, zeigt das Programm `HANDBOOK_BUILD_COMMAND`. About
@@ -790,6 +802,21 @@ MathJax kommt lokal mit (`sphinx-mathjax-offline`), das HTML lädt nichts aus de
 ---
 
 ## Die eine Config-Datei
+
+**Wo sie liegt** (A049), an **einer** Stelle berechnet:
+`plotspe/core/config_location.py:config_location` (Ergebnis
+`plotSPE.CONFIG_FILE`/`CONFIG_LOCATION`). `PLOTSPE_CONFIG` gewinnt; sonst neben
+dem Programm, wenn der Ordner beschreibbar ist und dort schon eine
+`plotConfig.json` liegt, es ein Quellbaum ist (nicht `site-packages`) oder das
+gepackte Programm unter Windows (portabler Ordner); sonst der
+Einstellungsordner des Benutzers (`user_config_dir`). Ob beschreibbar, wird
+ausprobiert (`is_writable_dir`), nicht geraten. Liegt neben dem Programm eine
+`plotConfig.json` in einem nicht beschreibbaren Ordner, steht sie in
+`ConfigLocation.unused`; `elsewhere_note` gibt den Hinweis (Statuszeile,
+Automatik-Konsole), bis die Datei im Benutzerordner existiert (A051). Fehlende
+Einstellungen eines Laufs füllt `automation.run_settings` aus `EXTRA_CONFIG`
+(nur im Speicher; Laden/Speichern fügen keine Schlüssel hinzu). Tests:
+`tests/test_paket_a049.py`, `tests/test_nachlese_a051.py`.
 
 Seit 2026-07-05 speichern **beide** GUIs in **einer** `plotConfig.json`:
 - `config1` = die Spektren-Zeilen, `config2[0]` = alle Einstellungen (klassisch);

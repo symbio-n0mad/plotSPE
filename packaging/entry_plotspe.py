@@ -7,7 +7,9 @@ script file so PyInstaller has a concrete entry to analyse — ``-m`` module
 launch does not work inside a frozen exe.
 """
 
+import sys
+
 import plotSPE
 
 if __name__ == "__main__":
-    plotSPE.main()
+    sys.exit(plotSPE.main())

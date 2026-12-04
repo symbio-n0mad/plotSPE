@@ -53,6 +53,29 @@ Allgemeine Regeln:
   `plotspe/core/filetypes.py:own_export_source`). Einzeln genannt wird eine
   solche Datei gelesen. Platzhalter wie `*` nennen jede Datei einzeln – für
   einen Lauf über alle Spektren eines Ordners den Ordner übergeben.
+- **Jede Datei zählt einmal** (A051): zweimal genannt, oder einzeln und noch
+  einmal über ihren Ordner, wird sie an ihrer ersten Stelle verwendet; die
+  Konsole sagt `given twice, used once: <Pfad>`. Ein Subtract zieht ein
+  Spektrum also nie von sich selbst ab (`plotspe/core/filetypes.py:unique_paths`).
+- Liegen in einem Ordner `X.spe` und `X.chn` mit **derselben Messung**
+  (gleiche Counts, Live- und Realzeit auf 1 s gleich – die Umwandlung der einen
+  in die andere oder Maestros zwei Dateien einer Messung), zählt sie einmal: als
+  `X.spe` (darauf arbeiten die Exporte ohnehin, und sie trägt die ROIs). Die
+  Konsole sagt `skipped: <Pfad>.chn (same measurement as X.spe)`. Mit anderen
+  Counts zählen beide; die Umwandlung `Auto spe/chn convert` nimmt immer beide
+  (`plotspe/core/filetypes.py:same_measurement_spe`).
+- `Auto plot` mit dem Ziel **Fenster** ohne Bildschirm (Linux ohne `DISPLAY`/
+  `WAYLAND_DISPLAY`, z. B. über ssh oder in einem Container, oder Qt mit
+  `QT_QPA_PLATFORM=offscreen`) schreibt den Plot als **PNG** nach der Regel
+  des png-Ziels (`<outputname>.png`, bei *Multiple plots* je Spektrum) und
+  nennt Grund und Pfad auf der Konsole – gnuplot würde sonst ewig auf sein
+  Fenster warten (A051, `plotspe/core/gnuplot_backend.py:screen_available`).
+- Ein **unbekannter** Modusname (von Hand geschrieben, aus einer neueren
+  Version) tut nichts und sagt es: `Unknown automation '…' — nothing done`,
+  Exit-Code 1.
+- Fehlt in der Konfiguration eine Einstellung (von Hand geschrieben, älter als
+  der Schlüssel), nimmt der Lauf ihre Vorgabe; die Datei bleibt unverändert
+  (`plotspe/automation.py:run_settings`).
 - Ein Textspektrum wird wie ein `.chn` im Speicher gelesen, aber für Exporte
   **nicht** als `.spe` geschrieben: die Ausgaben heißen nach ihm
   (`Nadel (100 s).csv`).
@@ -125,9 +148,20 @@ Beispiel
 
 ## Konfiguration: `plotConfig.json`
 
-`plotConfig.json` ist die **eine** Datei, in die das Programm speichert (neben dem
-Programm; Tests und Goldens lenken sie mit der Umgebungsvariablen
-`PLOTSPE_CONFIG` um). Geschrieben wird atomar (Temp-Datei, dann
+`plotConfig.json` ist die **eine** Datei, in die das Programm speichert. Sie liegt
+neben dem Programm, wenn es aus dem Quellbaum oder einem portablen
+Windows-Ordner läuft oder dort schon eine `plotConfig.json` liegt (und der Ordner
+beschreibbar ist); sonst – Programmpaket unter Linux/macOS, AppImage,
+`Program Files`, `pip install` – im Einstellungsordner des Benutzers
+(`%APPDATA%\plotSPE`, `~/Library/Application Support/plotSPE`,
+`$XDG_CONFIG_HOME/plotSPE` bzw. `~/.config/plotSPE`). Die Umgebungsvariable
+`PLOTSPE_CONFIG` nennt eine andere Datei und hat Vorrang (Tests und Goldens
+nutzen sie). Wo sie gerade liegt, zeigen *Help › About* und
+`plotspe --selftest` (A049, `plotspe/core/config_location.py`). Liegt neben dem
+Programm eine `plotConfig.json` in einem Ordner, der nicht beschreibbar ist,
+sagen Statuszeile bzw. Konsole beim Start, dass sie nicht gelesen wird und wo
+die Einstellungen jetzt liegen – bis dort zum ersten Mal gespeichert wurde
+(A051); wer die alten Einstellungen mitnehmen will, kopiert die Datei dorthin. Geschrieben wird atomar (Temp-Datei, dann
 ersetzen); ein unbrauchbarer Inhalt wird als `plotConfig.corrupt-<Zeit>.json`
 beiseitegelegt, eine gerade gesperrte Datei nie überschrieben. Ein `.json` als
 Eingabe ist eine **Vorlage**: es wird angewandt, aber nie geändert; vorher wird

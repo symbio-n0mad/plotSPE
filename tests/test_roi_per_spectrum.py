@@ -333,7 +333,10 @@ def test_automation_rows_take_the_template_switch(pair, monkeypatch):
                    {"file_path": "y.spe", "show_roi": "kaputt"},
                    {"file_path": "", "button_color": None}],
                   [_settings()])
-    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, a, b])
+    import shutil
+    a2 = shutil.copyfile(a, a[:-4] + "_kopie.spe")  # a second, distinct file (A051 reads a twice-given file once)
+    b2 = shutil.copyfile(b, b[:-4] + "_kopie.spe")
+    monkeypatch.setattr(sys, "argv", ["plotSPE.py", a, b, a2, b2])
     state = automation._state_from_args()
     assert [r.show_roi for r in state.rows] == [False, True, True, True]
 

@@ -157,16 +157,51 @@ def _docs_dir() -> str:
     return os.path.join(root, "docs")
 
 
+#: where a wheel puts the quick guides, below its installation prefix
+#: (pyproject.toml, [tool.setuptools.data-files]; A051)
+INSTALLED_GUIDES = ("share", "plotspe", "docs")
+
+
+def _installed_guides_dir():
+    """The folder of the quick guides of a pip installation (the wheel puts
+    them at ``<prefix>/share/plotspe/docs``, A051), found through the
+    package's metadata like its LICENSE — None when there is none."""
+    try:
+        from importlib import metadata
+        files = metadata.distribution("plotspe").files or ()
+    except Exception:  # noqa: BLE001 — not installed: nothing there
+        return None
+    for entry in files:
+        parts = tuple(getattr(entry, "parts", ()))
+        if parts[-4:] == INSTALLED_GUIDES + ("user-guide.md",):
+            path = os.path.normpath(str(entry.locate()))
+            if os.path.isfile(path):
+                return os.path.dirname(path)
+    return None
+
+
+def guides_dir() -> str:
+    """The folder of the quick guides: ``docs/`` beside the package
+    (source tree, packaged program) — or, in a pip installation, where the
+    wheel put them (:func:`_installed_guides_dir`, A051); ``docs/`` when
+    neither has them."""
+    docs = _docs_dir()
+    if os.path.isfile(os.path.join(docs, "user-guide.md")):
+        return docs
+    return _installed_guides_dir() or docs
+
+
 def user_guide_path(language=None) -> str:
     """The quick guide (A032; German A041) of *language* (default: the
-    current one): ``docs/user-guide.de.md`` for German,
-    ``docs/user-guide.md`` for English — and for a language without its
-    own guide, or when that file is missing."""
+    current one): ``user-guide.de.md`` for German, ``user-guide.md`` for
+    English — and for a language without its own guide, or when that file
+    is missing; in the folder :func:`guides_dir`."""
     language = language or i18n.get_language()
-    english = os.path.join(_docs_dir(), "user-guide.md")
+    folder = guides_dir()
+    english = os.path.join(folder, "user-guide.md")
     if language == i18n.DEFAULT:
         return english
-    own = os.path.join(_docs_dir(), "user-guide.%s.md" % language)
+    own = os.path.join(folder, "user-guide.%s.md" % language)
     return own if os.path.isfile(own) else english
 
 
@@ -268,23 +303,49 @@ def _inputs_from_mime(mime, skipped=None) -> tuple:
     what is decided by :mod:`plotspe.core.filetypes` (any letter case).
     A folder gives its spectra (A048, like a folder among the program's
     arguments); plotSPE's own HDTV exports in it are left out and appended
-    to *skipped* (``filetypes.expand_folders``)."""
+    to *skipped* (``filetypes.expand_folders``), and what A051 leaves
+    out (see :func:`_spectrum_inputs`) too."""
     if not mime.hasUrls():
         return [], []
     paths = [u.toLocalFile() for u in mime.urls() if u.isLocalFile()]
-    spectra, configs, _other = filetypes.split_inputs(
-        filetypes.expand_folders(paths, filetypes.SPECTRUM, skipped=skipped))
+    return _spectrum_inputs(paths, skipped)
+
+
+def _spectrum_inputs(paths, skipped=None):
+    """``(spectra, configs)`` of the paths handed to the window (a drop,
+    the program's arguments): folders give their spectra without plotSPE's
+    own HDTV exports (A048), a ``.chn`` beside its ``.spe`` of the same
+    measurement only as that ``.spe``, and every file comes once (A051,
+    as in the automation). What is left out is appended to *skipped* as
+    ``(path, kind, other)`` — kind "export" (*other* = its source),
+    "twin" (*other* = the ``.spe``) or "duplicate" (*other* None)."""
+    exports, twins = [], []
+    spectra, configs, _other = filetypes.split_inputs(filetypes.expand_folders(
+        paths, filetypes.SPECTRUM, skipped=exports, twins=twins))
+    duplicates = []
+    spectra = filetypes.unique_paths(spectra, duplicates)
+    if skipped is not None:
+        skipped += [(p, "export", s) for p, s in exports]
+        skipped += [(p, "twin", s) for p, s in twins]
+        skipped += [(p, "duplicate", None) for p in duplicates]
     return spectra, configs
 
 
 def _skipped_note(skipped):
-    """The status-bar text for the own HDTV exports a folder left out
-    (``[(export, source)]``), or None."""
+    """The status-bar text for what a drop or the program's arguments left
+    out (``[(path, kind, other)]``, :func:`_spectrum_inputs`), or None."""
     if not skipped:
         return None
-    names = [os.path.basename(export) for export, _source in skipped]
-    shown_names = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
-    return tr("msg.win.own_exports_skipped") % (len(names), shown_names)
+    keys = (("export", "msg.win.own_exports_skipped"),
+            ("twin", "msg.win.same_measurement_skipped"),
+            ("duplicate", "msg.win.duplicates_skipped"))
+    parts = []
+    for kind, key in keys:
+        names = [os.path.basename(p) for p, k, _o in skipped if k == kind]
+        if names:
+            shown_names = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
+            parts.append(tr(key) % (len(names), shown_names))
+    return " · ".join(parts) or None
 
 
 def _spe_paths_from_mime(mime) -> list:
@@ -3441,8 +3502,10 @@ class ModernWindow(QMainWindow):
         (window or table), the "Add spectrum…" dialog, "Load configuration…"
         and the command line. First the configuration (of several, the last
         one counts), then the spectra are appended to the list. Everything is
-        reported in the status bar; no modal dialog. *skipped*: the own HDTV
-        exports a folder left out (A048), named there too."""
+        reported in the status bar; no modal dialog. *skipped*: what a
+        folder or the list left out (own HDTV exports, A048; a ``.chn`` of
+        the same measurement as its ``.spe``, a file given twice, A051 —
+        :func:`_spectrum_inputs`), named there too."""
         spectra, configs = list(spectra), list(configs)
         notes = [_skipped_note(skipped)]
         if configs:
@@ -4074,6 +4137,41 @@ class ModernWindow(QMainWindow):
             return tr("msg.win.library_lacks") % ", ".join(missing)
         return None
 
+    def _check_gnuplot(self):
+        """Once at start (A049): when gnuplot is missing, say so without
+        blocking — a note beside the window (how to install it on this
+        platform; the matplotlib engine as the way out when matplotlib is
+        there) and a line in the status bar. Returns the note (None when
+        gnuplot is there)."""
+        from plotspe.core import gnuplot_backend, mpl_backend
+        problem = gnuplot_backend.missing_gnuplot()
+        if problem is None:
+            return None
+        text = i18n.shown(problem)
+        if mpl_backend.matplotlib_available():
+            text += "\n\n" + tr("msg.win.gnuplot_way_out")
+        box = QMessageBox(QMessageBox.Icon.Information,
+                          tr("msg.win.gnuplot_missing_title"), text,
+                          QMessageBox.StandardButton.Ok, self)
+        box.setWindowModality(Qt.WindowModality.NonModal)
+        box.show()
+        self._gnuplot_note = box
+        self._notify(tr("msg.win.gnuplot_missing_status"), 30000)
+        return box
+
+    def _report_config_elsewhere(self):
+        """Once at start (A051): a ``plotConfig.json`` beside the program
+        is not read because its folder cannot be written — the status bar
+        says where the settings are kept now (until the first save there).
+        Returns the text (None: nothing to say)."""
+        from plotspe.core import config_location
+        note = config_location.elsewhere_note(_P.CONFIG_LOCATION)
+        if note is None:
+            return None
+        text = i18n.shown(note)
+        self._notify(text, 30000)
+        return text
+
     def _report_nuclide_data(self, always=False):
         """A problem of the nuclide data in the status bar (and, after the
         user switched databases, also success)."""
@@ -4614,8 +4712,8 @@ class ModernWindow(QMainWindow):
 
     def _about_html(self) -> str:
         """Help → About (A042): version, licence, author, the nuclide data
-        (A025), gnuplot and where the documentation is — in the current
-        language."""
+        (A025), gnuplot, where the documentation is and where the settings
+        are saved (A049) — in the current language."""
         from plotspe.core.gnuplot_backend import (gnuplot_executable,
                                                   gnuplot_version)
         esc = html.escape
@@ -4641,7 +4739,9 @@ class ModernWindow(QMainWindow):
                 + "<p>%s</p>" % tr("dialog.about.warranty")
                 + "<p>%s</p>" % tr("dialog.about.third_party")
                 + _nuclide_data_html()
-                + "<p>%s<br>%s</p>" % (gnuplot, docs)
+                + "<p>%s<br>%s<br>%s</p>" % (
+                    gnuplot, docs, tr("dialog.about.config", path=esc(
+                        config_bridge.config_path())))
                 + "<p>%s</p>" % tr("dialog.about.powered"))
 
     def _open_about(self):
@@ -4758,9 +4858,8 @@ def build_app(argv=None):
         win.setWindowIcon(QIcon(icon_path))
     # a folder among them gives its spectra (A048), as when dropped
     skipped = []
-    spectra, configs, _other = filetypes.split_inputs(filetypes.expand_folders(
-        argv if argv is not None else sys.argv[1:], filetypes.SPECTRUM,
-        skipped=skipped))
+    spectra, configs = _spectrum_inputs(
+        argv if argv is not None else sys.argv[1:], skipped)
     win._open_inputs(spectra, configs, skipped)
     return win
 
@@ -4770,6 +4869,10 @@ def main(argv=None):
     app = QApplication.instance() or QApplication(sys.argv)
     win = build_app(argv)
     win.show()
+    # gnuplot missing: said once, without blocking (A049)
+    win._check_gnuplot()
+    # settings no longer beside the program (read-only folder, A051)
+    win._report_config_elsewhere()
     # read the nuclide lines (~1.5 s) in the background instead of at the
     # first ROI card; a database that cannot be used is said once started
     _nuclides.preload()

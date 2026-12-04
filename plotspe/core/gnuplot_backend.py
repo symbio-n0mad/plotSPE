@@ -14,6 +14,7 @@ string literals.
 import itertools
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,58 @@ def gnuplot_version(executable=None, timeout=5.0):
 		return None
 	text = run.stdout.decode("utf-8", "replace").strip()
 	return text.splitlines()[0].strip() if text else None
+
+
+def gnuplot_found(executable=None):
+	"""True when gnuplot can be started: *executable* (default:
+	:func:`gnuplot_executable`) is a file or a program on PATH. Nothing is
+	run — fast enough for every start of the program (A049)."""
+	exe = executable or gnuplot_executable()
+	return bool(os.path.isfile(exe) or shutil.which(exe))
+
+
+def install_hint(system=None):
+	"""How to install gnuplot on *system* (default: this one), as a
+	message of the catalogue (A049)."""
+	from plotspe.i18n import Msg
+	system = system or platform.system()
+	return Msg({"Windows": "msg.core.gnuplot_install.windows",
+				"Darwin": "msg.core.gnuplot_install.macos"}.get(
+					system, "msg.core.gnuplot_install.linux"))
+
+
+def missing_gnuplot(executable=None):
+	"""The message that gnuplot cannot be started and how to install it
+	(a ``Msg``) — or None when :func:`gnuplot_found`. The window says it
+	once at start, the command line and the automation instead of
+	running a mode that needs gnuplot (A049)."""
+	from plotspe.i18n import Msg
+	exe = executable or gnuplot_executable()
+	if gnuplot_found(exe):
+		return None
+	return Msg("msg.core.gnuplot_missing", exe=exe, install=install_hint())
+
+
+#: values of QT_QPA_PLATFORM that draw on no screen
+_NO_SCREEN_QT_PLATFORMS = ("offscreen", "minimal")
+
+
+def screen_available(environ=None, system=None):
+	"""True when a window of gnuplot can be shown here (A051): on Windows
+	and macOS always; elsewhere (Linux, BSD …) only with a display
+	(``DISPLAY`` or ``WAYLAND_DISPLAY``). Qt told to draw on no screen
+	(``QT_QPA_PLATFORM=offscreen``/``minimal``, a headless run) counts as
+	none on every system. Without a screen gnuplot's window terminal waits
+	for a window that never comes — "Auto plot" then writes a file
+	instead (``automation._run_plot``)."""
+	env = os.environ if environ is None else environ
+	system = system or platform.system()
+	qpa = (env.get("QT_QPA_PLATFORM") or "").split(":")[0].strip().lower()
+	if qpa in _NO_SCREEN_QT_PLATFORMS:
+		return False
+	if system in ("Windows", "Darwin"):
+		return True
+	return bool(env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"))
 
 
 def _not_found_message(executable):

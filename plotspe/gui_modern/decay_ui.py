@@ -25,6 +25,7 @@ from __future__ import annotations
 import math
 import os
 from datetime import datetime
+from html import escape
 
 from PySide6.QtCore import QDate, QDateTime, Qt, QTime, QTimeZone
 from PySide6.QtWidgets import (
@@ -35,6 +36,7 @@ from PySide6.QtWidgets import (
 
 from plotspe.core import decay, nuclides
 from plotspe.core.decay import DecayError, LineData
+from plotspe.core.spe import live_exceeds_real_note
 
 from . import config_bridge, driver, labels
 from plotspe.i18n import shown, tr
@@ -163,10 +165,16 @@ class DecayDialog(QDialog):
         sigma = "" if a.get("net_sigma") is None else " ± %.1f" % a["net_sigma"]
         dead = (100.0 * (1.0 - t.live_time / t.real_time)
                 if t.real_time > 0 else float("nan"))
+        note = ""
+        if t.live_time > t.real_time:
+            # shown as 0, with a note; the rates keep the times (A051)
+            dead = 0.0
+            note = "<br>" + escape(shown(live_exceeds_real_note(
+                os.path.basename(self.path), t.live_time, t.real_time)))
         return (tr("dialog.decay.info")
                 % (os.path.basename(self.path), self._label(), a["lo"],
                    a["hi"], kev, a["net"], sigma, self._source(),
-                   t.live_time, t.real_time, dead))
+                   t.live_time, t.real_time, dead)) + note
 
     def _source(self):
         """Where the net area comes from, in the current language."""
