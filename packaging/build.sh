@@ -23,6 +23,8 @@ fi
 
 python -m pip install --quiet --upgrade pyinstaller
 python -m PyInstaller --clean --noconfirm packaging/plotspe.spec
+# every binary in the program folder has its licence in licenses/README.txt
+python packaging/collect_licenses.py --check dist/plotSPE
 
 if [ "$(uname -s)" != "Linux" ]; then
     echo

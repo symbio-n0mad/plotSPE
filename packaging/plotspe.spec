@@ -18,6 +18,17 @@ What it does:
   Quick guide, the built handbook for Help > Documentation when it exists,
   LICENSE and NOTICE),
   keeping their layout so they resolve under PyInstaller's _MEIPASS.
+- licenses/ beside LICENSE and NOTICE (A054): the licence texts of everything
+  the package bundles, collected by packaging/collect_licenses.py into
+  build/package-licenses/ for each build, with the overview
+  licenses/README.txt. A bundled distribution without any licence stops the
+  build. After the analysis (A055) the libraries the program does not need
+  are left out (collect_licenses.trim: the Qt plugins for GTK 3, PDF images
+  and the on-screen keyboard, on Linux what every system has, with the
+  links to them in the top folder), and every
+  library left is assigned to its component: a Python distribution, Python,
+  a named group or the system package it comes from, whose copyright file
+  goes to licenses/system/. A library without one stops the build.
 - bundles the NucDB nuclide database, the package data ``nucdb/data/*.json``
   (A025, NUCDB-INTEGRATION 1.2) — in the built program ``NucDB().location``
   is ``…/nucdb/data`` with 4454 nuclides.
@@ -31,7 +42,10 @@ What it does:
 """
 
 import glob
+import importlib.util
 import os
+import platform
+import shutil
 import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
@@ -78,8 +92,44 @@ datas += collect_data_files('nucdb')
 
 # bundle a local gnuplot/ folder if present (mainly for the Windows build)
 _gnuplot = os.path.join(ROOT, 'gnuplot')
-if os.path.isdir(_gnuplot):
+_bundles_gnuplot = os.path.isdir(_gnuplot)
+if _bundles_gnuplot:
     datas.append((_gnuplot, 'gnuplot'))
+
+# the licence texts of everything bundled (A054): licenses/ beside LICENSE and
+# NOTICE, collected fresh for each build (packaging/collect_licenses.py)
+_cl_spec = importlib.util.spec_from_file_location(
+    'collect_licenses', os.path.join(ROOT, 'packaging', 'collect_licenses.py'))
+collect_licenses = importlib.util.module_from_spec(_cl_spec)
+_cl_spec.loader.exec_module(collect_licenses)
+
+_bundled = ['PySide6', 'numpy', 'openpyxl', 'nucdb']   # + their dependencies
+if importlib.util.find_spec('matplotlib') is not None:
+    _bundled.append('matplotlib')
+# of these only their own files go into the package: the PyInstaller
+# bootloader, and the handbook's theme, highlighting and MathJax files
+_alone = ['pyinstaller']
+if os.path.isdir(_handbook):
+    _alone += ['sphinx', 'alabaster', 'pygments', 'sphinx-mathjax-offline']
+# texts for distributions that ship none: Qt for Python is used under
+# LGPL-3.0 (the GPL-3.0 text is LICENSE), MathJax under Apache-2.0
+_extra = [(_name, collect_licenses.LGPL_3) for _name in
+          ('PySide6', 'PySide6_Essentials', 'PySide6_Addons', 'shiboken6')]
+if os.path.isdir(_handbook):
+    _extra.append(('sphinx-mathjax-offline', collect_licenses.APACHE_2))
+_python_license = collect_licenses.python_license()
+if _python_license:
+    _extra.append(('Python', _python_license, 'PSF-2.0',
+                   platform.python_version()))
+else:
+    print('WARNING: the licence of Python (LICENSE.txt) was not found - '
+          'licenses/ lacks it')
+_licenses = os.path.join(ROOT, 'build', 'package-licenses')
+if os.path.isdir(_licenses):
+    shutil.rmtree(_licenses)
+# collected after the analysis (below), once it is known what the package
+# holds: the libraries of the build system, and any further distribution
+# that something imports
 
 # our package + the plotSPE module the modern GUI imports (save_output_file,
 # config load/save) and the headless automation dispatch.
@@ -124,7 +174,15 @@ _analysis = dict(
     # with openpyxl directly. Only the unused legacy helper
     # core.export.csv_to_xlsx still imports pandas inside the function, which
     # PyInstaller's analysis would otherwise follow and bundle.
-    excludes=['tkinter', '_tkinter', 'Tkinter', 'FixTk', 'tcl', 'tk', 'pandas'],
+    # Left out as well (A055): readline (only an interactive Python prompt
+    # uses it; it would bring the GNU readline and ncurses libraries), and
+    # optional imports the program never reaches, installed beside it only
+    # for the handbook: yaml (numpy.show_config), charset_normalizer (f2py),
+    # jinja2 with markupsafe (pyparsing's railroad diagrams), certifi
+    # (matplotlib reading URLs).
+    excludes=['tkinter', '_tkinter', 'Tkinter', 'FixTk', 'tcl', 'tk', 'pandas',
+              'readline', 'yaml', 'charset_normalizer', 'jinja2', 'markupsafe',
+              'certifi'],
     noarchive=False,
 )
 
@@ -134,6 +192,46 @@ _analysis = dict(
 a = Analysis([os.path.join(ROOT, 'packaging', 'entry_plotspe.py')], **_analysis)
 # entry_cli.py: the command line plotspe-cli (A049)
 c = Analysis([os.path.join(ROOT, 'packaging', 'entry_cli.py')], **_analysis)
+
+# leave out what the program does not need and what every system has (A055,
+# collect_licenses.trim): the libraries a file links are read from the file
+if sys.platform.startswith('linux'):
+    _imports = collect_licenses.elf_needed
+else:
+    from PyInstaller.depend import bindepend
+
+    def _imports(path):
+        return [_name for _name, _full in bindepend.get_imports(path)]
+_left_out = {}
+for _an in (a, c):
+    _an.binaries, _out = collect_licenses.trim(_an.binaries, _imports)
+    _left_out.update(_out)
+# the links PyInstaller puts into the top folder go under the datas; those to
+# a library left out (and kept by neither analysis) would point at nothing
+_gone = set(_left_out) - {_dest for _an in (a, c) for _dest, _src, _kind in _an.binaries}
+for _an in (a, c):
+    _an.datas, _out = collect_licenses.drop_links(_an.datas, _gone)
+    _left_out.update(_out)
+for _name, _why in sorted(_left_out.items()):
+    print('NOTE: left out of the package: %s - %s' % (_name, _why))
+
+# the licences: of the distributions named above with their dependencies,
+# and of every other distribution a file of the package comes from
+_sources = [_src for _an in (a, c) for _toc in (_an.pure, _an.binaries, _an.datas)
+            for _dest, _src, _kind in _toc]
+_more = [_name for _name in collect_licenses.distributions_of(_sources)
+         if collect_licenses.normalize(_name) not in
+         {collect_licenses.normalize(_n) for _n in _bundled + _alone}]
+_license_entries = collect_licenses.collect(
+    _bundled + _alone + _more, _licenses, alone=_alone + _more, extra=_extra,
+    gnuplot_dir=_gnuplot if _bundles_gnuplot else None)
+# every library that stays is assigned to its component; licenses/ is
+# complete now and goes into the package
+_exe = '.exe' if sys.platform == 'win32' else ''
+collect_licenses.collect_binaries(
+    list(dict.fromkeys(a.binaries + c.binaries)), _licenses, _license_entries,
+    programs=['plotSPE' + _exe, 'plotspe-cli' + _exe])
+a.datas += collect_licenses.as_datas(_licenses)
 
 exe = EXE(
     PYZ(a.pure),

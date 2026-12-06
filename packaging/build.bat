@@ -34,6 +34,12 @@ if errorlevel 1 (
     echo Build FAILED.
     exit /b 1
 )
+REM every binary in the program folder has its licence in licenses\README.txt
+python packaging\collect_licenses.py --check dist\plotSPE
+if errorlevel 1 (
+    echo Build FAILED: licences incomplete ^(see above^).
+    exit /b 1
+)
 
 REM the folder as one zip (a portable program folder once unpacked)
 set "PACKAGE="

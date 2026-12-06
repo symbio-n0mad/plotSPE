@@ -115,6 +115,6 @@ jobs:
             gh release upload "$TAG" packages/* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" packages/* --draft --title "plotSPE $TAG" \
-              --notes "Program package built by GitHub Actions: AppImage (Linux) and zip (Windows). Not signed." \
+              --notes "Program package built by GitHub Actions: AppImage (Linux) and zip (Windows). Not signed. Each package carries LICENSE, NOTICE and licenses/ (the licences of the bundled third-party software, overview licenses/README.txt); pass them on with it." \
               --repo "$GITHUB_REPOSITORY"
           fi

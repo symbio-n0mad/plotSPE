@@ -1804,6 +1804,8 @@ TEXTS = {
     "cli.selftest.guides_failed": "quick guides: not found — {paths}",
     "cli.selftest.license": "licence: {path}",
     "cli.selftest.license_failed": "licence: LICENSE not found (looked in {path})",
+    "cli.selftest.license_package": "licence: {path}; third-party licences: {overview}",
+    "cli.selftest.licenses_failed": "licence: the third-party licences are missing — {path} not found",
     "cli.selftest.config": "configuration: {path} ({kind}), folder writable",
     "cli.selftest.config_failed": (
         "configuration: {path} ({kind}) — the folder is missing or not "

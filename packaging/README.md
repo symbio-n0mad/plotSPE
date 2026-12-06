@@ -87,7 +87,8 @@ dist/plotSPE/plotspe-cli --lang de --selftest
 One line per point, `OK` or `MISSING`/`FEHLT`, exit code 0 or 1: every module
 imports, the NucDB nuclide data (number of nuclides), gnuplot (version), the
 text catalogue and Qt's own translations (`qtbase_de.qm`), the quick guides,
-LICENSE, the folder of `plotConfig.json` is writable, Qt starts headless
+LICENSE (in the built program also `licenses/README.txt`, see *Licences in
+the package*), the folder of `plotConfig.json` is writable, Qt starts headless
 (platform plugin `offscreen`). Takes a few seconds, opens no window.
 
 ## Prerequisites
@@ -136,7 +137,9 @@ gnuplot/
 `packaging/plotspe.spec` auto-detects it and bundles it; `build.bat` says
 whether it found one. If you skip this, the program still builds but needs
 gnuplot on PATH at runtime (the self-test then reports `MISSING`).
-gnuplot keeps its own licence (its `Copyright` file travels in the folder).
+gnuplot keeps its own licence: its copyright notice goes to
+`licenses/gnuplot/` and into `NOTICE`, the licence files of the folder stay
+in it (see *Licences in the package*).
 
 ## GitHub Actions
 
@@ -153,6 +156,87 @@ gnuplot keeps its own licence (its `Copyright` file travels in the folder).
   `plotSPE-windows`); only a **tag** also makes a **draft release** with both
   files, which is published by hand after a look;
 - Python 3.12; macOS is not built there.
+
+## Licences in the package
+
+Every package carries, beside `LICENSE` and `NOTICE`, a folder `licenses/`
+with the licence texts of everything it bundles, so that whoever passes it on
+meets their licences without further work. `packaging/collect_licenses.py`
+(standard library only) collects them for each build into
+`build/package-licenses/`, which the spec empties first, after PyInstaller's
+analysis (then it is known what the package holds):
+
+- the distributions the package bundles — PySide6 (with shiboken6 and the
+  Essentials/Addons wheels), numpy, openpyxl, nucdb, matplotlib when it is
+  installed — and, recursively, what they require on this system
+  (`Requires-Dist`, environment markers evaluated, extras never taken,
+  distributions that are not installed skipped); of `pyinstaller` (its
+  bootloader) and, with the built handbook, of `sphinx`, `alabaster`,
+  `pygments` and `sphinx-mathjax-offline` only their own licence, since only
+  their files land in the package; and any other distribution a file of the
+  package comes from (an optional import), with its own licence only;
+- per distribution its licence files: the `License-File` entries of its
+  metadata (`*.dist-info/licenses/`), otherwise the `LICENSE*`, `LICENCE*`,
+  `COPYING*`, `NOTICE*` files of its `*.dist-info`, otherwise a licence
+  text in its metadata; to `licenses/<name>-<version>/`;
+- texts the wheels do not ship: LGPL-3.0 for Qt for Python
+  (`packaging/licenses/LGPL-3.0.txt`), Apache-2.0 for MathJax
+  (`packaging/licenses/Apache-2.0.txt`); the licence of Python itself
+  (`LICENSE.txt` of the building interpreter; a warning when it is not found);
+- with a bundled `gnuplot/` folder (Windows): gnuplot's copyright notice
+  `packaging/licenses/gnuplot-Copyright.txt` (the file `Copyright` of the
+  gnuplot source tree, unchanged) to `licenses/gnuplot/`; the licence files
+  inside the folder (`Copyright`, `COPYING*`, `license*`, `*LICENSE*`) stay
+  where they are and are listed — a warning in the build log when it has
+  none. Without the folder there is no gnuplot entry;
+- Qt's third-party components (FreeType, HarfBuzz, libpng, PCRE2, zlib …,
+  and ICU of the Linux wheels) with their copyright lines and licence texts:
+  `packaging/licenses/qt-third-party.txt`, to the folder of
+  PySide6_Essentials. It is written word for word from the files
+  `qt_attribution.json` of the official Qt source archives (qtbase, qtsvg,
+  qtimageformats, qtwayland) by
+  `python packaging/qt_third_party.py --download <folder> --icu <version>`;
+  run that again when the PySide6 pin changes (a test compares the
+  versions; the ICU version is that of `libicuuc.so.NN` in the wheel);
+- every library the package bundles that belongs to no distribution: the
+  libraries of Python itself go with Python's licence; on Windows the
+  Microsoft C++ runtime is a group of its own; on Linux the package the
+  library comes from is asked of `dpkg` (otherwise `rpm`), on macOS of
+  Homebrew, and its copyright/licence files go to
+  `licenses/system/<package>-<version>/`, with package, version,
+  distribution and source package in README.txt (NOTICE says where their
+  sources are). **A library that none of these takes stops the build.**
+
+Before that the spec leaves out what the program does not use
+(`collect_licenses.trim`, listed as `NOTE: left out …` in the build log):
+the Qt plugins for the GTK 3 theme (it brought GTK, cairo, Pango, ATK …;
+Qt then uses its own GNOME theme), PDF images (Qt PDF) and the on-screen
+keyboard (Qt Quick/QML); on Linux the libraries of the AppImage exclude
+list, which every system has (C/C++ runtime, X11, fontconfig, FreeType,
+zlib …); and every library then needed only by what was left out. The
+modules `readline`, `yaml`, `charset_normalizer`, `jinja2`, `markupsafe` and
+`certifi` are excluded: optional imports the program never reaches.
+
+`licenses/README.txt` lists per component name, version, licence (the
+`License-Expression` of its metadata, otherwise `License`, otherwise its
+classifiers) and the files. **A bundled distribution with neither a licence
+file nor a licence named in its metadata stops the build** with its name, as
+does a library without a licence:
+better no package than an incomplete one handed on by accident. One that
+names its licence but ships no file is a warning and a note in README.txt.
+README.txt also names, per component, its libraries and programs in the
+program folder (`Libraries:`). After PyInstaller the build scripts run
+`python packaging/collect_licenses.py --check dist/plotSPE`: every program
+and library in the folder must be named there, and no symbolic link may
+point at nothing (such as one to a library left out), otherwise the build
+fails.
+The self-test of a built program checks that `licenses/README.txt` is
+there.
+
+**Passing a package on:** pass `LICENSE`, `NOTICE` and `licenses/` on with
+it, unchanged — they are inside the AppImage, the zip and the app anyway.
+`NOTICE` also says where the source code of the LGPL parts (Qt, Qt for
+Python, the system libraries of the Linux package) is to be had.
 
 ## Icon (optional)
 
@@ -172,6 +256,8 @@ spec uses it. Generate one from `plotspe/gui_modern/assets/app_icon.svg`
 - the HTML handbook `docs/handbuch/_build/html` (Help > Documentation), when
   it is built — the spec prints a note when it is not
 - `LICENSE` (GPL-3.0-or-later) and `NOTICE` (third-party notice)
+- `licenses/`: the licence texts of all bundled third-party software with the
+  overview `licenses/README.txt` (see *Licences in the package*)
 - the NucDB nuclide database (`collect_data_files("nucdb")`, the package data
   `nucdb/data/*.json`, A025; 4454 nuclides — the self-test shows the number)
 - Qt's own translations `qtbase_*.qm` at `PySide6/Qt/translations`, where

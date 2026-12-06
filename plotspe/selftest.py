@@ -10,7 +10,7 @@ otherwise. Headless — the Qt check starts the platform plugin
 The points (:data:`CHECKS`): every module of the program imports; the NucDB
 nuclide data (number of nuclides); gnuplot (its version); the text catalogue
 and Qt's own translations (``qtbase_<language>.qm``); the quick guides; the
-licence; the folder of the configuration file is writable; Qt starts with
+licence (a packaged program: also the third-party licences); the folder of the configuration file is writable; Qt starts with
 the platform plugin ``offscreen``. A check that raises counts as missing,
 with the exception named.
 """
@@ -176,8 +176,19 @@ def _installed_license():
 def check_license():
     """The licence travels with the program (GPL, A043): LICENSE beside the
     program's data (source tree, packaged program) or in the package's
-    metadata (pip installation)."""
+    metadata (pip installation). A packaged program also carries the
+    licences of the third-party software it bundles (A054): their overview
+    ``licenses/README.txt`` beside LICENSE."""
     path = os.path.join(os.path.dirname(_docs_dir()), "LICENSE")
+    if getattr(sys, "frozen", False):
+        if not os.path.isfile(path):
+            return False, tr("cli.selftest.license_failed",
+                             path=os.path.dirname(path))
+        overview = os.path.join(os.path.dirname(path), "licenses", "README.txt")
+        if not os.path.isfile(overview):
+            return False, tr("cli.selftest.licenses_failed", path=overview)
+        return True, tr("cli.selftest.license_package", path=path,
+                        overview=overview)
     if os.path.isfile(path):
         return True, tr("cli.selftest.license", path=path)
     installed = _installed_license()

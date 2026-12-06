@@ -135,6 +135,7 @@ _SOURCES = ("plotSPE.py", "plotspe", "packaging", "README.md",
             "docs/user-guide.md", "docs/user-guide.de.md",
             "docs/DEVGUIDE.md", "docs/CODE_MAP.md", "docs/CONVENTIONS.md")
 _TEXT = (".py", ".md", ".txt", ".toml", ".spec", ".sh", ".bat", ".json")
+_THIRD_PARTY_TEXTS = os.path.join(REPO, "packaging", "licenses")
 
 
 def _source_files():
@@ -144,7 +145,10 @@ def _source_files():
             yield path
             continue
         for folder, dirs, files in os.walk(path):
-            dirs[:] = [d for d in dirs if d not in ("__pycache__", "_build")]
+            # packaging/licenses/ holds the third-party licence texts word for
+            # word (A054/A055): other projects' licences, not a claim of ours
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", "_build")
+                       and os.path.join(folder, d) != _THIRD_PARTY_TEXTS]
             for name in files:
                 if name.lower().endswith(_TEXT):
                     yield os.path.join(folder, name)

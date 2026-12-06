@@ -9,7 +9,10 @@
 tkinter + gnuplot desktop app to process and plot Maestro/GammaVision `.spe`
 gamma-spectrum files. Ships as a standalone Windows `.exe` with Python + gnuplot
 bundled. Author: Sebastian; licence GPL-3.0-or-later (`LICENSE`).
-Contains Ben Schneider's pyGnuplot `gp` class (MIT, see `NOTICE`).
+Contains Ben Schneider's pyGnuplot `gp` class (MIT, see `NOTICE`). Program
+packages also carry `licenses/` (third-party licences, collected by
+`packaging/collect_licenses.py`, A054; since A055 also the system libraries
+of the build and Qt's third-party components, `packaging/qt_third_party.py`).
 
 ## 2. The core problem
 

@@ -762,7 +762,13 @@ Help → „Documentation“ (A042) öffnet das HTML-Handbuch mit `QDesktopServi
 Pfad nennt nur `handbook_index_path()` (`docs/handbuch/_build/html/index.html`, wie
 `bauen.py`), fehlt es, zeigt das Programm `HANDBOOK_BUILD_COMMAND`. About
 (`_about_html`): Version `plotspe.__version__`, `__author__`, `__license__`
-(Anzeige; der Lizenztext steht in `LICENSE`, Drittcode in `NOTICE`), gnuplot über
+(Anzeige; der Lizenztext steht in `LICENSE`, Drittcode in `NOTICE`; im Programmpaket
+zusätzlich `licenses/` mit den Lizenzen der gebündelten Fremdsoftware, gesammelt beim Bau von
+`packaging/collect_licenses.py`, A054; seit A055 auch die Systembibliotheken des Baus mit
+ihrem Paket-Copyright, die Qt-Fremdteile `packaging/licenses/qt-third-party.txt` — neu
+schreiben mit `packaging/qt_third_party.py`, wenn sich die PySide6-Version ändert — und
+`python packaging/collect_licenses.py --check dist/plotSPE` nach dem Bau; Abschnitt
+*Licences in the package* in `packaging/README.md`), gnuplot über
 `gnuplot_backend.gnuplot_version()`.
 
 ### Ich will das Farbschema ändern

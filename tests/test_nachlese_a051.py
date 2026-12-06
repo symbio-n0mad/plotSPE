@@ -561,6 +561,7 @@ FAKE_PYTHON = r"""#!/usr/bin/env bash
 case "$*" in
   "-c import sphinx") exit 1 ;;
   "-m pip"*|"-m PyInstaller"*) exit 0 ;;
+  "packaging/collect_licenses.py --check dist/plotSPE") exit 0 ;;
   "packaging/make_package.py arch") echo x86_64 ;;
   "packaging/make_package.py appdir"*) echo "ERROR: no icon" >&2; exit 1 ;;
   "packaging/make_package.py tarball")

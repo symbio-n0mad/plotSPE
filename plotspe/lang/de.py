@@ -1915,6 +1915,8 @@ TEXTS = {
     "cli.selftest.guides_failed": "Kurzanleitungen: nicht gefunden — {paths}",
     "cli.selftest.license": "Lizenz: {path}",
     "cli.selftest.license_failed": "Lizenz: LICENSE nicht gefunden (gesucht in {path})",
+    "cli.selftest.license_package": "Lizenz: {path}; Lizenzen der Fremdsoftware: {overview}",
+    "cli.selftest.licenses_failed": "Lizenz: die Lizenzen der Fremdsoftware fehlen — {path} nicht gefunden",
     "cli.selftest.config": "Konfiguration: {path} ({kind}), Ordner beschreibbar",
     "cli.selftest.config_failed": (
         "Konfiguration: {path} ({kind}) — der Ordner fehlt oder ist nicht "

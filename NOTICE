@@ -36,3 +36,117 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+Program packages
+================
+
+The program packages of plotSPE (the Linux AppImage, the Windows zip, the
+macOS app) contain, beside plotSPE, third-party software under its own
+licences. Their full texts are in the folder licenses/ of the package, with
+the overview licenses/README.txt (component, version, licence, files). The
+most important parts, with the licences their metadata name:
+
+- Python (the interpreter and its standard library): PSF-2.0
+- Qt and Qt for Python (PySide6, Shiboken6): LGPL-3.0-only (offered under
+  LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only; the package uses them
+  under LGPL-3.0, whose text is in licenses/, the GPL-3.0 text is LICENSE)
+- numpy: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0; the libraries
+  it bundles (OpenBLAS, LAPACK, libgfortran) are named with their licences
+  in its own licence file
+- matplotlib (only when the package was built with it): the matplotlib
+  licence (based on the Python Software Foundation License), including
+  its fonts (DejaVu, STIX and others, listed in its licence file), and its
+  dependencies (contourpy, cycler, fonttools, kiwisolver, packaging,
+  pillow, pyparsing, python-dateutil, tzdata)
+- openpyxl and et_xmlfile: MIT
+- NucDB: program GPL-3.0-or-later; its nuclide data CC BY 4.0. Nuclide
+  data: NucDB (CC BY 4.0), after DDEP (LNHB), ENSDF (IAEA LiveChart),
+  NUBASE2020 and AME2020.
+- PyInstaller bootloader: GPL-2.0-or-later with a special exception that
+  allows its use in programs under any licence
+- the HTML handbook (when built): Sphinx (BSD-2-Clause) with the theme
+  alabaster (BSD) and Pygments (BSD-2-Clause); MathJax 3 (Apache-2.0),
+  taken from sphinx-mathjax-offline
+- the third-party components inside Qt (FreeType, HarfBuzz, libpng,
+  libjpeg-turbo, PCRE2, zlib, MD4C and others; in the Linux package also
+  ICU, which comes with the Qt libraries there): their copyright lines and
+  licence texts, word for word from Qt's sources, in
+  licenses/PySide6_Essentials-<version>/qt-third-party.txt
+- the Python interpreter's own libraries and, on Windows, the Microsoft
+  Visual C++ runtime that comes with it (covered by Python's licence file)
+- only in the Linux package: libraries of the system the package was built
+  on (GLib, D-Bus, OpenSSL, the XCB and xkbcommon libraries, Kerberos and
+  others), each with the copyright file of its package in
+  licenses/system/<package>-<version>/; licenses/README.txt names package,
+  version, distribution and source package of each and the libraries it
+  brings. Libraries every Linux system has (the C and C++ runtime, X11,
+  fontconfig, FreeType, zlib ...) are not bundled.
+
+Only in the Windows package: gnuplot (the unchanged official binary),
+Copyright Thomas Williams, Colin Kelley. The libraries delivered with
+gnuplot lie with their licences in the folder gnuplot/ of the package.
+gnuplot's copyright and permission notice (file Copyright of its source
+tree, https://sourceforge.net/projects/gnuplot/):
+
+/*[
+ * Copyright 1986 - 1993, 1998, 2004   Thomas Williams, Colin Kelley
+ *
+ * Permission to use, copy, and distribute this software and its
+ * documentation for any purpose with or without fee is hereby granted,
+ * provided that the above copyright notice appear in all copies and
+ * that both that copyright notice and this permission notice appear
+ * in supporting documentation.
+ *
+ * Permission to modify the software is granted, but not the right to
+ * distribute the complete modified source code.  Modifications are to
+ * be distributed as patches to the released version.  Permission to
+ * distribute binaries produced by compiling modified sources is granted,
+ * provided you
+ *   1. distribute the corresponding source modifications from the
+ *    released version in the form of a patch file along with the binaries,
+ *   2. add special version identification to distinguish your version
+ *    in addition to the base release version number,
+ *   3. provide your name and address as the primary contact for the
+ *    support of your modified version, and
+ *   4. retain our contact information in regard to use of the base
+ *    software.
+ * Permission to distribute the released version of the source code along
+ * with corresponding source modifications in the form of a patch file is
+ * granted with same provisions 2 through 4 for binary distributions.
+ *
+ * This software is provided "as is" without express or implied warranty
+ * to the extent permitted by applicable law.
+]*/
+
+Sources
+-------
+Qt for Python and Qt are LGPL-3.0 parts; they are bundled unchanged, in
+exactly the version pinned in requirements.txt: PySide6 6.11.1, which
+carries Qt 6.11.1 (licenses/README.txt names the version of every part of
+a package). Their source code, by version:
+
+- Qt: https://download.qt.io/official_releases/qt/
+- Qt for Python (PySide6, Shiboken6):
+  https://download.qt.io/official_releases/QtForPython/
+
+The Qt libraries lie in the program folder as files of their own (the
+package is one folder, not one archive; in the AppImage after unpacking
+it with --appimage-extract) and can be replaced by own builds of the same
+version. The source code of plotSPE itself:
+https://github.com/symbio-n0mad/plotSPE
+
+The libraries of the build system in the Linux package (several under
+LGPL-2.1 or GPL, see their copyright files) are bundled unchanged from the
+binary packages of the distribution named in licenses/README.txt, again as
+files of their own that can be replaced. Their source code is the source
+package of the version named there, from that distribution's source
+archive: for Ubuntu https://launchpad.net/ubuntu/+source/<source package>
+(by version), for Debian https://sources.debian.org/ and
+https://snapshot.debian.org/; on such a system also with
+"apt-get source <source package>=<version>".
+
+Passing a package on
+--------------------
+Whoever passes a program package on passes LICENSE, NOTICE and the folder
+licenses/ on with it, unchanged.
