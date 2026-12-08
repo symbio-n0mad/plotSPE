@@ -1037,7 +1037,13 @@ class PlotSettingsDialog(QDialog):
         self.engine.setCurrentText(s.get("plot_engine", "gnuplot"))
         self.engine.setToolTip(tr("dialog.plot_settings.engine_tip"))
         fe.addWidget(QLabel(tr("dialog.plot_settings.engine")), 0, 0); fe.addWidget(self.engine, 0, 1)
-        enote = QLabel(tr("dialog.plot_settings.engine_note"))
+        note = tr("dialog.plot_settings.engine_note")
+        from plotspe.core import plot_engine
+        if plot_engine.stands_in(s):
+            # gnuplot is not there: matplotlib draws in its place (A057);
+            # the stored choice is kept
+            note += "\n\n" + tr("dialog.plot_settings.engine_stand_in")
+        enote = QLabel(note)
         enote.setWordWrap(True)
         enote.setProperty("role", "hint")
         fe.addWidget(enote, 1, 0, 1, 2)

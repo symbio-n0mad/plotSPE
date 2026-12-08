@@ -9,7 +9,8 @@ GUI-free. The setting is ``mpl_style`` in the settings (config2[0]):
 * ``"modern"`` — chosen: open axes, a subtle grid behind the data, a
   frameless legend, minor ticks, constrained layout, ROIs as faint bands.
 
-The style only acts with the matplotlib engine (:func:`effective`); a PGF
+The style only acts with the matplotlib engine (:func:`effective`; also where
+matplotlib stands in for a missing gnuplot, A057); a PGF
 file made while gnuplot is the engine keeps the gnuplot look. When the user
 switches the engine to matplotlib in the GUI, a user who has not chosen a
 style yet gets "modern" (:func:`after_engine_change`); a chosen style stays.
@@ -106,8 +107,11 @@ def stored(settings) -> str:
 
 def effective(settings) -> str:
     """The style a matplotlib plot of *settings* is drawn in: the stored one
-    while matplotlib is the engine, else (and without a choice) "gnuplot"."""
-    if (settings or {}).get("plot_engine", "gnuplot") != "matplotlib":
+    while matplotlib is the engine — also where it stands in for a missing
+    gnuplot (A057, :func:`plotspe.core.plot_engine.effective`) —, else (and
+    without a choice) "gnuplot"."""
+    from plotspe.core import plot_engine
+    if plot_engine.effective(settings) != plot_engine.MATPLOTLIB:
         return GNUPLOT
     return stored(settings) or GNUPLOT
 

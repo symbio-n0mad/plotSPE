@@ -35,9 +35,19 @@ Maestro-style marker, analyses ROIs and peaks, calibrates energy and
 efficiency, corrects for decay and exports to csv, xlsx, HDTV and gnuplot
 scripts. Every action can also run without the window ("Automation").
 
-gnuplot must be installed (on the `PATH`; the Windows executable brings its
-own); if it is missing, the window says so once at start, with how to
-install it. Your settings are saved in `plotConfig.json` — where, shows
+gnuplot is optional: with it, it draws the live preview and the plots of the
+gnuplot engine (the default). Install it for that (on the `PATH`; the
+program packages do not include it). Without gnuplot **matplotlib draws
+everything**: the live preview (with marker, wheel zoom, ROI clicks and
+full screen as usual), *Show plot*, *Save plot...*, *Auto plot* and
+`plotspe plot`. The window says so once at start in the status bar; the
+preview's title then reads "plots with matplotlib … — gnuplot not found".
+Your engine choice is kept: once gnuplot is installed, it plots again.
+Likewise LaTeX: with *Use LaTeX for text* on (the default) but no LaTeX
+installed, matplotlib sets the text without LaTeX and says so in the status
+bar (or on the console); the setting stays on. Only a **PGF** needs the TeX
+system in any case.
+Your settings are saved in `plotConfig.json` — where, shows
 *Help > About*; `plotspe --selftest` checks the installation.
 File extensions are recognised in any letter case (`.spe`, `.SPE`,
 `.Spe`, `.chn`, `.json`, ...). A file plotSPE names itself (Add up,
@@ -62,7 +72,12 @@ never overwritten).
 
 ## The preview, the marker and the keys
 
-The *Live preview* is always drawn with gnuplot. With **Auto-refresh** on it
+The *Live preview* is drawn with gnuplot — without gnuplot with matplotlib
+(in the chosen matplotlib style; gnuplot's *Custom commands* do not apply
+there, and an axis without a set range has matplotlib's small margin
+instead of gnuplot's round tick values; like gnuplot's, the legend lists only
+spectra with a legend label of their own). Zoomed in (an x range set), the y
+axis scales over the data in view, with both engines. With **Auto-refresh** on it
 follows every change (also **View > Auto-refresh preview**); otherwise press
 **↻** (**View > Refresh preview**, Ctrl+Shift+R). The button **⛶** or **F11**
 (**View > Full-screen preview**) shows the preview full screen (Esc leaves it). Click into the
@@ -127,8 +142,9 @@ holds the rest of the plot's look, in tabs:
 Blank style fields keep the engine's own default, so an older configuration
 draws exactly as before. Fields that do not apply to the chosen engine are
 greyed out. **Reset tab to defaults** sets the fields of one tab back (applied
-with OK). The live preview is always drawn with gnuplot and shows legend,
-fonts and line width; the size applies to saved files.
+with OK). The live preview is drawn with gnuplot (without gnuplot with
+matplotlib) and shows legend, fonts and line width; the size applies to
+saved files.
 Title, labels and legend texts appear literally (also `\` and quotes), so
 gnuplot escapes such as `\n` or octal escapes no longer work there;
 sub-/superscript with `_ ^ { }` still works.

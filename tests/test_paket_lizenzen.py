@@ -372,7 +372,9 @@ def test_notice_carries_the_gnuplot_notice_word_for_word():
     notice = _read(os.path.join(REPO, "NOTICE"))
     assert "Program packages\n================" in notice
     assert _read(cl.GNUPLOT_COPYRIGHT) in notice
-    assert "Only in the Windows package: gnuplot" in notice
+    # gnuplot only when whoever built the package bundled it (A056)
+    assert "Only in the Windows package" not in notice
+    assert "only when gnuplot was bundled by\nwhoever built the package" in notice
 
 
 def test_notice_names_the_sources_of_the_lgpl_parts():

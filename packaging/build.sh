@@ -21,6 +21,12 @@ else
     echo "NOTE: Sphinx is not installed (requirements-docs.txt) - building without the HTML handbook."
 fi
 
+# gnuplot is optional and not bundled unless a gnuplot/ folder with the
+# program bin/gnuplot is in the repo root (A056): the spec then takes it
+# along. To bundle the installed one:
+#     mkdir -p gnuplot/bin && cp "$(command -v gnuplot)" gnuplot/bin/
+python packaging/collect_licenses.py --gnuplot
+
 python -m pip install --quiet --upgrade pyinstaller
 python -m PyInstaller --clean --noconfirm packaging/plotspe.spec
 # every binary in the program folder has its licence in licenses/README.txt
@@ -32,7 +38,7 @@ if [ "$(uname -s)" != "Linux" ]; then
     ls -1 dist/plotSPE/ 2>/dev/null || true
     echo
     echo "Check it:  dist/plotSPE/plotspe-cli --selftest"
-    echo "gnuplot must be on PATH at runtime (not bundled on Linux/macOS)."
+    python packaging/collect_licenses.py --gnuplot
     exit 0
 fi
 
@@ -113,7 +119,7 @@ if [ -n "$NAME" ] && [ "$PACKAGE" = "dist/$NAME" ]; then
     echo "Start it:  $PACKAGE   (window; files may follow)"
     echo "           $PACKAGE --cli --help   (the command line plotspe-cli)"
 fi
-echo "gnuplot must be on PATH at runtime (not bundled on Linux)."
+python packaging/collect_licenses.py --gnuplot
 if [ $RESULT -ne 0 ]; then
     echo "The self-test found a problem (MISSING above) - the package is built, but check that first."
 fi

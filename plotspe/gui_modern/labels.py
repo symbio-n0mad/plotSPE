@@ -118,9 +118,10 @@ TIPS = Texts("tip.", (
 ))
 
 #: status texts of the main window (A027); "engine_style": the matplotlib
-#: engine with its style (A028): "matplotlib (modern style)"
+#: engine with its style (A028): "matplotlib (modern style)";
+#: "engine_stand_in": matplotlib drawing for a missing gnuplot (A057)
 STATUS = Texts("status.", ("automation", "preview", "engine",
-                           "engine_style"))
+                           "engine_style", "engine_stand_in"))
 
 #: the style of the matplotlib engine in Plot settings > Engine (A028)
 MPL_STYLE = Texts("dialog.mpl_style.", ("group", "label", "gnuplot",

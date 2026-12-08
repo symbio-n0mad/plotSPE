@@ -41,6 +41,7 @@ matplotlib is imported lazily so the gnuplot path never depends on it.
 
 from __future__ import annotations
 
+import math
 import os
 
 
@@ -106,21 +107,92 @@ def _to_float(value):
         return None
 
 
-def _apply_ranges(ax, spec):
+def visible_y_extent(series, x_lo, x_hi, log=False, steps=False,
+                     to_zero=False):
+    """The lowest and highest y of *series* (the dicts of
+    :func:`plotspe.gui_modern.driver.build_plot_series`) inside the x
+    window *x_lo*..*x_hi* — what gnuplot autoscales y over when x has a
+    range (A058) —, or None when nothing is in it.
+
+    - points with x_lo <= x <= x_hi; with *steps* every channel whose
+      step (``edges[k]``..``edges[k+1]``) reaches into the window;
+    - *to_zero*: the curves are drawn down to 0 and gnuplot counts 0 in
+      (filled lines, impulses — not the filled steps);
+    - *log*: only values > 0 count (0 and below cannot be drawn).
+    Non-finite values are left out."""
+    lo, hi = min(x_lo, x_hi), max(x_lo, x_hi)
+    found = []
+    for s in series:
+        x, y = s["x"], s["y"]
+        if steps:
+            edges = _edges_of(s)
+            inside = (k for k in range(len(y))
+                      if min(edges[k], edges[k + 1]) < hi
+                      and max(edges[k], edges[k + 1]) > lo)
+        else:
+            inside = (k for k in range(len(y)) if lo <= x[k] <= hi)
+        found.extend(y[k] for k in inside)
+    found = [v for v in found if math.isfinite(v) and (v > 0 or not log)]
+    if not found:
+        return None
+    y_min, y_max = min(found), max(found)
+    if to_zero and not log:
+        y_min, y_max = min(y_min, 0.0), max(y_max, 0.0)
+    return y_min, y_max
+
+
+def _autoscale_y_to_view(ax, spec, series_subset):
+    """y autoscale over the data inside the x window of *ax* only (A058),
+    as gnuplot does for an x range: the y data limits become those of
+    :func:`visible_y_extent`, and matplotlib's own autoscale (margins,
+    sticky edges, log scale) runs on them. Zoomed in beside a high peak,
+    the spectrum fills the height instead of lying flat at the bottom.
+    Without data in the window the limits stay as they are."""
+    style = (spec.get("plotstyle") or "").lower()
+    steps = "steps" in style
+    extent = visible_y_extent(
+        series_subset, *ax.get_xlim(), log=ax.get_yscale() == "log",
+        steps=steps,
+        # as gnuplot: "filledcurves" and impulses count 0 in, "fillsteps"
+        # only its data
+        to_zero=("filled" in style and not steps) or style == "impulses")
+    if extent is None:
+        return
+    ax.dataLim.intervaly = extent
+    ax.autoscale_view(scalex=False, scaley=True)
+    # curves drawn down to 0 (and nothing below it): y starts at 0, as in
+    # gnuplot — not at matplotlib's margin under it
+    if extent[0] == 0.0 and ax.get_yscale() != "log" \
+            and ax.get_ylim()[0] < 0.0 < ax.get_ylim()[1]:
+        ax.set_ylim(bottom=0.0)
+
+
+def _x_range_set(spec):
+    return any(_to_float(v) is not None for v in spec["xrange"])
+
+
+def _apply_ranges(ax, spec, series_subset=()):
+    """x and y range of the main axes. With an x range and y (or one of its
+    bounds) automatic, y is scaled over the visible data only (A058)."""
     x1, x2 = (_to_float(v) for v in spec["xrange"])
     y1, y2 = (_to_float(v) for v in spec["yrange"])
     if x1 is not None or x2 is not None:
         ax.set_xlim(left=x1, right=x2)
+        if (y1 is None or y2 is None) and series_subset:
+            _autoscale_y_to_view(ax, spec, series_subset)
     if y1 is not None or y2 is not None:
         ax.set_ylim(bottom=y1, top=y2)
 
 
-def _apply_y2(ax2, spec):
+def _apply_y2(ax2, spec, series_subset=()):
     """Range, log scale, ticks and label of the secondary y axis (A005) —
-    each its own, independent of y1."""
+    each its own, independent of y1; automatic, it is scaled over the
+    visible data where x has a range (A058)."""
     y1, y2 = (_to_float(v) for v in spec.get("y2range", ("", "")))
     if spec.get("logy2"):
         ax2.set_yscale("log")
+    if (y1 is None or y2 is None) and series_subset and _x_range_set(spec):
+        _autoscale_y_to_view(ax2, spec, series_subset)
     if y1 is not None or y2 is not None:
         ax2.set_ylim(bottom=y1, top=y2)
     if spec.get("y2label"):
@@ -244,11 +316,12 @@ def _draw_series(ax, spec, series_subset):
             for lo, hi in rois:
                 for k in range(lo, hi + 1):
                     base[k] = float("nan")
-            ax.stairs(base, edges, color=color, linestyle=s["linestyle"],
-                      linewidth=lw, baseline=None, label=label)
+            _stairs(ax, spec, base, edges, color=color,
+                    linestyle=s["linestyle"], linewidth=lw, baseline=None,
+                    label=label)
             if filled:
-                ax.stairs(base, edges, fill=True, color=color,
-                          alpha=fill_alpha, linewidth=0)
+                _stairs(ax, spec, base, edges, fill=True, color=color,
+                        alpha=fill_alpha, linewidth=0)
         else:
             runs = base_runs(rois, len(y)) if rois else [(0, len(y) - 1)]
             if not runs:
@@ -275,8 +348,9 @@ def _draw_series(ax, spec, series_subset):
             elif steps:
                 edges = _edges_of(s)
                 es = edges[lo:hi + 2]
-                ax.stairs(ys, es, color=roi_color, linestyle=s["linestyle"],
-                          linewidth=lw_roi, baseline=None)
+                _stairs(ax, spec, ys, es, color=roi_color,
+                        linestyle=s["linestyle"], linewidth=lw_roi,
+                        baseline=None)
                 # the jumps at the ROI borders, as gnuplot draws them (A019):
                 # into the ROI in the colour of what comes before,
                 # out of it in the ROI colour — the line stays closed
@@ -290,8 +364,8 @@ def _draw_series(ax, spec, series_subset):
                     ax.vlines(edges[hi + 1], y[hi], y[hi + 1], colors=roi_color,
                               linestyles=s["linestyle"], linewidth=lw_roi)
                 if filled:
-                    ax.stairs(ys, es, fill=True, color=roi_color,
-                              alpha=roi_alpha, linewidth=0)
+                    _stairs(ax, spec, ys, es, fill=True, color=roi_color,
+                            alpha=roi_alpha, linewidth=0)
             elif lo == hi:
                 # one point draws no line: a 1-channel ROI is a vertical
                 # line in the ROI colour, like gnuplot's impulses (A021 P. 7)
@@ -303,6 +377,26 @@ def _draw_series(ax, spec, series_subset):
                 if filled:
                     ax.fill_between(xs, ys, color=roi_color, alpha=roi_alpha,
                                     linewidth=0)
+
+
+def _stairs(ax, spec, values, edges, **kw):
+    """``ax.stairs(values, edges, **kw)`` — the step curve or (``fill=True``)
+    the filled steps down to 0. For the live preview (``spec["fast_steps"]``,
+    A057) the same picture from a step line / a step fill instead: a
+    ``stairs`` patch of 16k channels costs matplotlib about 0.4 s for its
+    data limits alone (8 spectra, filled: ~6.5 s per picture). Files keep
+    ``stairs``."""
+    if not spec.get("fast_steps"):
+        return ax.stairs(values, edges, **kw)
+    if not len(values):
+        return None
+    y = list(values) + [values[-1]]
+    if kw.get("fill"):
+        return ax.fill_between(edges, y, 0, step="post", color=kw["color"],
+                               alpha=kw.get("alpha"), linewidth=0)
+    return ax.plot(edges, y, drawstyle="steps-post", color=kw["color"],
+                   linestyle=kw.get("linestyle", "-"),
+                   linewidth=kw.get("linewidth"), label=kw.get("label"))
 
 
 def _roi_band(ax, spec, s, lo, hi, roi_color, alpha):
@@ -365,13 +459,13 @@ def _draw(ax, spec, series_subset, x2scale=None):
     # the other bound from ALL data — the y2 spectra on the shared x axis
     # included; set before the twin existed, it froze on the y1 data (A005).
     # Without y2 the order is exactly as before.
-    _apply_ranges(ax, spec)
+    _apply_ranges(ax, spec, primary)
     _apply_mathdefault_workaround(ax)
     sec = None
     if x2scale is not None:
         sec = _apply_x2(ax, spec, x2scale)
     if secondary:
-        _apply_y2(top, spec)
+        _apply_y2(top, spec, secondary)
         if not primary:
             ax.tick_params(axis="y", which="both", left=False, labelleft=False)
             if spec["grid"]:
@@ -463,8 +557,16 @@ def save(spec, settings, path):
     rcParams. Raises RuntimeError with a helpful message when the TeX system is
     missing/misconfigured."""
     import matplotlib
-    with matplotlib.rc_context(_rc_params(settings, spec.get("mpl_style"))):
-        fig = _build_figure(spec)
+    rc = _rc_params(settings, spec.get("mpl_style"))
+    with matplotlib.rc_context(rc):
+        try:
+            # with LaTeX text the layout already runs the TeX system
+            # (a missing one fails here, not only in savefig)
+            fig = _build_figure(spec)
+        except (RuntimeError, FileNotFoundError) as exc:
+            if not rc["text.usetex"]:
+                raise
+            raise RuntimeError(_tex_hint(exc)) from exc
         try:
             fig.savefig(path)
         except (RuntimeError, FileNotFoundError) as exc:
@@ -474,6 +576,180 @@ def save(spec, settings, path):
             from plotspe.core.fsutil import output_error
             raise output_error(exc, path) from exc
     return path
+
+
+def _preview_rc(colors):
+    """rcParams recolouring the chrome (background, frame, text, ticks,
+    grid, legend) for the dark preview canvas — the matplotlib counterpart of
+    the gnuplot preview's colour overrides. Curves and ROI overlays keep
+    their colours."""
+    bg, fg, grid = colors["background"], colors["foreground"], colors["grid"]
+    return {
+        "figure.facecolor": bg, "savefig.facecolor": bg,
+        "axes.facecolor": bg, "axes.edgecolor": fg, "axes.labelcolor": fg,
+        "axes.titlecolor": fg, "text.color": fg,
+        "xtick.color": fg, "ytick.color": fg,
+        "xtick.labelcolor": fg, "ytick.labelcolor": fg,
+        "grid.color": grid,
+        "legend.facecolor": bg, "legend.edgecolor": fg, "legend.labelcolor": fg,
+    }
+
+
+#: the room right of the preview's plot area in pixels, where only half
+#: of the last x tick label sits (no second y axis there)
+_PREVIEW_RIGHT_PX = 50
+
+#: the room the preview keeps for the tick labels of every axis: as wide
+#: as this text in their font, whatever the labels of the picture are
+_PREVIEW_TICK_ROOM = "000000"
+
+
+def _tick_room_overflow(fig, axis, renderer):
+    """How many pixels the widest shown tick label of *axis* in its view
+    is wider than :data:`_PREVIEW_TICK_ROOM` (0 when they fit or the axis
+    shows no labels)."""
+    from matplotlib.text import Text
+    ticks = axis.get_major_ticks()
+    if not ticks:
+        return 0.0
+    shown = next((t for t in (ticks[0].label1, ticks[0].label2)
+                  if t.get_visible()), None)
+    if shown is None:
+        return 0.0
+    lo, hi = sorted(axis.get_view_interval())
+    texts = []
+    for locator, formatter in (
+            (axis.get_major_locator(), axis.get_major_formatter()),
+            (axis.get_minor_locator(), axis.get_minor_formatter())):
+        locs = [v for v in locator() if lo <= v <= hi]
+        texts += [s for s in formatter.format_ticks(locs) if s]
+
+    def width(text):
+        t = Text(0, 0, text, fontproperties=shown.get_fontproperties())
+        t.set_figure(fig)
+        return t.get_window_extent(renderer).width
+    widest = max((width(s) for s in texts), default=0.0)
+    return max(0.0, widest - width(_PREVIEW_TICK_ROOM))
+
+
+def _steady_plot_area(fig, ax, width_px):
+    """Keep the preview's plot area at the same pixels for every x window,
+    so the wheel's anchor (the value under the pointer) stays put.
+
+    The layout (tight or constrained) makes room for the tick labels,
+    whose widths change with every zoom — the y labels too, since y
+    follows the visible x window (A058): the plot area moved between two
+    pictures. So the layout is done once with every tick label replaced by
+    :data:`_PREVIEW_TICK_ROOM` (and one x label at each end of the axis)
+    and frozen, then the real labels come back:
+    the left edge (and with a second y axis the right one) depends on the
+    fonts only. Without a second y axis the right edge is set to a fixed
+    distance from the border. Tick labels wider than the kept room push
+    the edge in by the difference (readable before steady)."""
+    from matplotlib import ticker
+    every = list(fig.axes)
+    every += [child for a in fig.axes for child in a.child_axes]
+    kept = [(axis, axis.get_major_formatter(), axis.get_minor_formatter(),
+             axis.get_major_locator())
+            for a in every for axis in (a.xaxis, a.yaxis)]
+    room = ticker.FuncFormatter(lambda x, pos=None: _PREVIEW_TICK_ROOM)
+    for axis, _, _, _ in kept:
+        axis.set_major_formatter(room)
+        axis.set_minor_formatter(ticker.NullFormatter())
+    for a in every:
+        # an x label at both ends, whether the picture has one there or not
+        a.xaxis.set_major_locator(
+            ticker.FixedLocator(sorted(a.xaxis.get_view_interval())))
+    from matplotlib.layout_engine import ConstrainedLayoutEngine
+    if isinstance(fig.get_layout_engine(), ConstrainedLayoutEngine):
+        fig.canvas.draw()                  # runs the layout engine once
+    else:
+        fig.tight_layout()                 # the gnuplot look's layout
+    fig.set_layout_engine("none")          # ... and freezes it
+    # back to the real labels (in reverse: a shared x axis's formatter
+    # ends up with the axes it was made for)
+    for axis, major, minor, locator in reversed(kept):
+        axis.set_major_formatter(major)
+        axis.set_minor_formatter(minor)
+        axis.set_major_locator(locator)
+    renderer = fig.canvas.get_renderer()
+    box = ax.get_position()
+    left = box.x0 + _tick_room_overflow(fig, ax.yaxis, renderer) / width_px
+    twins = [a for a in fig.axes if a is not ax]
+    if twins:                              # a twin y axis on the right
+        right = box.x1 - max(_tick_room_overflow(fig, a.yaxis, renderer)
+                             for a in twins) / width_px
+    else:
+        right = 1.0 - _PREVIEW_RIGHT_PX / float(width_px)
+    if right > left:
+        # a twin axes follows the position of the axes it was made from
+        ax.set_position([left, box.y0, right - left, box.height])
+
+
+def render_preview(spec, settings, path, size_px=(1800, 1300), dpi=200,
+                   colors=None, spans=()):
+    """Draw *spec* as ONE plot into the PNG *path* for the live preview
+    (A057: when gnuplot is not there) and return the geometry of its plot
+    area — the data behind the preview's pixel<->data mapping.
+
+    - one axes (Multiple plots are previewed as a single plot, like the
+      gnuplot preview), the size *size_px* at *dpi* (the plot size setting
+      does not apply to the preview);
+    - LaTeX is never used (fast, and no TeX needed for the preview);
+    - the legend lists a spectrum only by its own ``title`` (where the
+      series has one), like the gnuplot preview — not by its file name;
+    - *colors* (``background``, ``foreground``, ``grid``): the chrome of
+      the dark preview canvas; the y2/x2 labels take the foreground colour;
+    - *spans*: ``(x1, x2, colour, alpha, edge_colour_or_None)`` — vertical
+      bands over the whole plot height behind the data (user ROIs, the
+      highlighted ROI); one reaching x <= 0 on a log x axis is left out.
+
+    Returns a dict: ``png_w``, ``png_h`` (pixels), ``left``, ``right``,
+    ``top``, ``bottom`` (the plot area of the main axes in PNG pixels,
+    origin top-left), ``x_min``/``x_max`` (the x values at its left and
+    right edge — x_min > x_max on a mirrored axis) and ``logx``."""
+    import matplotlib
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    # the legend as in the gnuplot preview: only the spectra's own titles
+    # (a spectrum without one has no entry, not its file name; A058)
+    series = [dict(s, label=s["title"]) if "title" in s else s
+              for s in spec["series"]]
+    spec = dict(spec, series=series, multiple=False, fast_steps=True)
+    rc = _rc_params(settings, spec.get("mpl_style"))
+    rc["text.usetex"] = False
+    if colors:
+        rc.update(_preview_rc(colors))
+        spec["y2color"] = colors["foreground"]
+        if spec.get("x2"):
+            spec["x2"] = dict(spec["x2"], color=colors["foreground"])
+    w, h = size_px
+    with matplotlib.rc_context(rc):
+        fig = Figure(figsize=(w / float(dpi), h / float(dpi)), dpi=dpi,
+                     **_layout_kwargs(spec))
+        FigureCanvasAgg(fig)
+        _populate(fig, spec)
+        ax = fig.axes[0]
+        _steady_plot_area(fig, ax, w)
+        logx = ax.get_xscale() == "log"
+        for x1, x2, color, alpha, edge in spans:
+            if logx and min(x1, x2) <= 0:
+                continue
+            ax.axvspan(x1, x2, facecolor=color, alpha=alpha, zorder=0.5,
+                       edgecolor=edge or "none", linewidth=1.5 if edge else 0)
+        try:
+            fig.savefig(path, dpi=dpi)
+        except OSError as exc:
+            from plotspe.core.fsutil import output_error
+            raise output_error(exc, path) from exc
+        box = ax.get_window_extent()
+        x_min, x_max = ax.get_xlim()
+    png_w, png_h = (int(round(v)) for v in fig.canvas.get_width_height())
+    return {"png_w": png_w, "png_h": png_h,
+            "left": box.x0, "right": box.x1,
+            "top": png_h - box.y1, "bottom": png_h - box.y0,
+            "x_min": float(x_min), "x_max": float(x_max), "logx": logx}
 
 
 def show_interactive(spec, settings):

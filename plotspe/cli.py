@@ -584,10 +584,17 @@ def _check(mode, state, spectra):
                          % (shown(exc), _OPTION_OF[mode])) from None
 
 
-def _plot_engine_problem(state):
-    """Why the plot cannot be made here (engine missing), or None."""
+def _plot_engine_problem(state, strict=False):
+    """Why the plot cannot be made here (engine missing), or None.
+
+    gnuplot as the stored setting but not installed: matplotlib stands in
+    (A057, said on the console by the run) — no problem. Only an explicit
+    ``--engine gnuplot`` (*strict*) insists on gnuplot."""
+    from plotspe.core import plot_engine
     target = state.get("outputradio")
-    if target == "pgf" or state.get("plot_engine", "gnuplot") == "matplotlib":
+    engine = (plot_engine.chosen(state.settings) if strict
+              else plot_engine.effective(state.settings))
+    if target == "pgf" or engine == plot_engine.MATPLOTLIB:
         from plotspe.core import mpl_backend
         if not mpl_backend.matplotlib_available():
             return tr("cli.no_matplotlib")
@@ -675,7 +682,8 @@ def run(args):
         _error(exc)
         return EXIT_USAGE
     if mode == PLOT_MODE:
-        problem = _plot_engine_problem(state)
+        problem = _plot_engine_problem(
+            state, strict=getattr(args, "engine", None) == "gnuplot")
         if problem:
             _error(problem)
             return EXIT_ERROR

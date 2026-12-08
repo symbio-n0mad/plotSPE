@@ -401,11 +401,13 @@ def test_plot_to_a_pdf(tmp_path, monkeypatch):
 
 
 def test_plot_without_gnuplot_says_so(tmp_path, monkeypatch, capsys):
-    from plotspe.core import gnuplot_backend
+    from plotspe.core import gnuplot_backend, mpl_backend
     _mini(tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(gnuplot_backend, "gnuplot_executable",
                         lambda: str(tmp_path / "kein-gnuplot"))
+    # A057: with matplotlib it would plot instead — here neither engine
+    monkeypatch.setattr(mpl_backend, "matplotlib_available", lambda: False)
     monkeypatch.setattr(shutil, "which", lambda name: None)
     assert _run("plot", "a.spe", "--format", "pdf") == cli.EXIT_ERROR
     assert "gnuplot could not be started" in capsys.readouterr().err

@@ -80,6 +80,14 @@ def _error_text(exc):
     return fsutil.describe_error(exc)
 
 
+def _no_latex_note(missing):
+    """The status-bar note of a matplotlib plot drawn without LaTeX (A058):
+    which program is missing — "latex" or "dvipng"
+    (:func:`plotspe.core.plot_engine.latex_missing`)."""
+    return tr({"latex": "msg.win.no_latex",
+               "dvipng": "msg.win.no_dvipng"}[missing])
+
+
 def _plural(n, key):
     """The ending of a counted word in the current language (A041): the
     catalogue text *key* is "one|many" (English "um|a" for spectrum/spectra,
@@ -1963,21 +1971,25 @@ class ModernWindow(QMainWindow):
     def _update_engine_label(self):
         """The engine of "Show plot"/"Save plot…" in the preview's title
         (the choice itself is in Plot settings > Engine)."""
-        engine = self.state.get("plot_engine", "gnuplot") or "gnuplot"
-        if engine == "matplotlib":      # with its style (A028)
+        from plotspe.core import plot_engine
+        # the engine that really draws: matplotlib also where it stands in
+        # for a missing gnuplot (A057) — said here, calmly
+        engine = plot_engine.effective(self.state.settings)
+        if engine == plot_engine.MATPLOTLIB:      # with its style (A028)
             from plotspe.core import mpl_styles
             engine = labels.STATUS["engine_style"] % (
                 engine, mpl_styles.effective(self.state.settings))
+        says = labels.STATUS["engine"] % engine
+        if plot_engine.stands_in(self.state.settings):
+            says = labels.STATUS["engine_stand_in"] % says
         box = getattr(self, "preview_group", None)
         if box is not None:
-            box.setTitle("%s  ·  %s" % (labels.STATUS["preview"],
-                                        labels.STATUS["engine"] % engine))
+            box.setTitle("%s  ·  %s" % (labels.STATUS["preview"], says))
         for btn in (getattr(self, "show_plot_btn", None),
                     getattr(self, "save_plot_btn", None)):
             if btn is not None:
                 key = "show_plot" if btn is self.show_plot_btn else "save_plot"
-                btn.setToolTip("%s (%s)" % (labels.TIPS[key],
-                                            labels.STATUS["engine"] % engine))
+                btn.setToolTip("%s (%s)" % (labels.TIPS[key], says))
 
     def _plotway_from_controls(self):
         """Combine the two plot selectors back into the PLOT_WAYS string the core
@@ -3928,7 +3940,9 @@ class ModernWindow(QMainWindow):
         the one "Auto plot" uses, not this one."""
         if not self._files_or_warn():
             return
-        if self.state.get("plot_engine", "gnuplot") == "matplotlib":
+        from plotspe.core import plot_engine
+        # also where matplotlib stands in for a missing gnuplot (A057)
+        if plot_engine.effective(self.state.settings) == plot_engine.MATPLOTLIB:
             self._show_matplotlib()
             return
         shown = self.state.copy()
@@ -3940,14 +3954,20 @@ class ModernWindow(QMainWindow):
             self._notify(note)
 
     def _show_matplotlib(self):
-        from plotspe.core import mpl_backend
+        from plotspe.core import mpl_backend, plot_engine
         if not mpl_backend.matplotlib_available():
             QMessageBox.warning(self, tr("msg.win.mpl_missing_title"),
                                 tr("msg.win.mpl_missing"))
             return
-        self._guard(lambda: mpl_backend.show_interactive(
-            driver.build_plot_series(self.state), self.state.settings),
-            tr("msg.win.plot_shown"))
+        # without a LaTeX that runs: the text without it (A058)
+        settings = self.state.settings
+        missing = plot_engine.latex_missing(settings, plot_engine.WINDOW)
+        if self._guard(lambda: mpl_backend.show_interactive(
+                driver.build_plot_series(self.state),
+                plot_engine.mpl_settings(settings, plot_engine.WINDOW)),
+                tr("msg.win.plot_shown")) and missing:
+            self._notify(" · ".join((tr("msg.win.plot_shown"),
+                                     _no_latex_note(missing))))
 
     def _plot_save_start(self, only=None):
         """Folder, name and format the "Save plot…" dialog starts with: the
@@ -4017,6 +4037,12 @@ class ModernWindow(QMainWindow):
             self._guard(run, tr("msg.win.saved") % os.path.basename(path))
         if not written:
             return
+        missing = plotting.latex_left_out(self.state, ext)
+        if missing:
+            # no LaTeX here (A058): said calmly, the setting stays
+            self._notify(" · ".join((tr("msg.win.saved")
+                                     % os.path.basename(path),
+                                     _no_latex_note(missing))))
         self.state.set("outputname",
                        os.path.splitext(os.path.basename(path))[0])
         config_bridge.set_ui_prefs(
@@ -4138,18 +4164,31 @@ class ModernWindow(QMainWindow):
         return None
 
     def _check_gnuplot(self):
-        """Once at start (A049): when gnuplot is missing, say so without
-        blocking — a note beside the window (how to install it on this
-        platform; the matplotlib engine as the way out when matplotlib is
-        there) and a line in the status bar. Returns the note (None when
-        gnuplot is there)."""
-        from plotspe.core import gnuplot_backend, mpl_backend
-        problem = gnuplot_backend.missing_gnuplot()
-        if problem is None:
+        """At start (A049, A057): when gnuplot is missing and matplotlib is
+        there, matplotlib draws everything instead — said once, calmly: a
+        line in the status bar the first time only (marker
+        ``ui.gnuplot_note_shown``), no box; the preview's title keeps
+        saying it. Returns that text, or None (gnuplot there, or the note
+        was shown before).
+
+        Without matplotlib too nothing can plot: then, at every start, a
+        note beside the window that does not block (how to install gnuplot
+        on this platform) and a line in the status bar; returns the note."""
+        from plotspe.core import gnuplot_backend, plot_engine
+        if plot_engine.gnuplot_found():
             return None
+        if plot_engine.matplotlib_found():
+            if config_bridge.get_ui_pref("gnuplot_note_shown"):
+                return None
+            text = tr("msg.win.gnuplot_optional")
+            self._notify(text, 30000)
+            try:
+                config_bridge.set_ui_prefs(gnuplot_note_shown=True)
+            except Exception:  # noqa: BLE001 — a note, never a failure
+                pass
+            return text
+        problem = gnuplot_backend.missing_gnuplot()
         text = i18n.shown(problem)
-        if mpl_backend.matplotlib_available():
-            text += "\n\n" + tr("msg.win.gnuplot_way_out")
         box = QMessageBox(QMessageBox.Icon.Information,
                           tr("msg.win.gnuplot_missing_title"), text,
                           QMessageBox.StandardButton.Ok, self)
@@ -4719,11 +4758,20 @@ class ModernWindow(QMainWindow):
         from plotspe.core.gnuplot_backend import (gnuplot_executable,
                                                   gnuplot_version)
         esc = html.escape
+        from plotspe.core import gnuplot_backend, plot_engine
         version = gnuplot_version()
-        gnuplot = (tr("dialog.about.gnuplot", version=esc(version))
-                   if version else
-                   tr("dialog.about.gnuplot_missing",
-                      exe=esc(gnuplot_executable())))
+        if version:
+            gnuplot = tr("dialog.about.gnuplot", version=esc(version))
+        elif (not plot_engine.gnuplot_found()
+              and plot_engine.matplotlib_found()):
+            # gnuplot is optional (A057): matplotlib draws instead
+            gnuplot = tr("dialog.about.gnuplot_optional",
+                         exe=esc(gnuplot_executable()),
+                         install=esc(i18n.shown(
+                             gnuplot_backend.install_hint())))
+        else:
+            gnuplot = tr("dialog.about.gnuplot_missing",
+                         exe=esc(gnuplot_executable()))
         handbook = handbook_index_path()
         if os.path.isfile(handbook):
             docs = tr("dialog.about.docs",
@@ -4871,7 +4919,7 @@ def main(argv=None):
     app = QApplication.instance() or QApplication(sys.argv)
     win = build_app(argv)
     win.show()
-    # gnuplot missing: said once, without blocking (A049)
+    # gnuplot missing: said calmly, without blocking (A049, A057)
     win._check_gnuplot()
     # settings no longer beside the program (read-only folder, A051)
     win._report_config_elsewhere()

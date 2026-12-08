@@ -251,10 +251,16 @@ def test_both_jobs_build_check_and_upload(workflow, job, runner, script,
     assert upload[0]["with"]["if-no-files-found"] == "error"
 
 
-def test_the_windows_job_bundles_gnuplot(workflow):
+def test_the_windows_job_bundles_no_gnuplot(workflow):
+    # gnuplot is optional (A056): the zip carries none, its self-test runs
+    # without gnuplot on PATH
     runs = _runs(workflow["jobs"]["windows"])
-    assert "choco install gnuplot" in runs
-    assert "-Destination gnuplot" in runs
+    assert "choco" not in runs and "gnuplot\\bin" not in runs
+    assert "-Destination gnuplot" not in runs
+    selftest = [s for s in workflow["jobs"]["windows"]["steps"]
+                if "--selftest" in s.get("run", "")]
+    assert len(selftest) == 1
+    assert "-notmatch 'gnuplot'" in selftest[0]["run"]
 
 
 def test_only_a_tag_makes_a_release(workflow):

@@ -13,9 +13,10 @@ and centroid for each:*
 
 plotSPE is best used as a standalone **executable** for comfortable plotting and
 processing of ASCII spectra in `.spe` format, but it also runs fine as a Python 3
-script. The executable bundles **Python (with all required modules)** and, on
-Windows, **gnuplot**, which explains the comparatively large file size — no extra
-software installation is needed.
+script. The executable bundles **Python (with all required modules)**, which
+explains the comparatively large file size. **gnuplot** is optional and not
+included: install it for the gnuplot engine. Without it matplotlib draws
+the live preview and every plot.
 
 ---
 
@@ -57,8 +58,10 @@ speaks the `language` of its configuration (else the environment variable
 
 ## Running from source
 
-Requires **Python ≥ 3.11** (NucDB needs it), **gnuplot** on the `PATH` and
-**git** (NucDB is installed from its GitHub release tag `v1.4.0`).
+Requires **Python ≥ 3.11** (NucDB needs it), **git** (NucDB is installed
+from its GitHub release tag `v1.4.0`) and, for the gnuplot engine,
+**gnuplot** on the `PATH` (optional: without it matplotlib draws the preview
+and the plots).
 
 ```bash
 pip install -r requirements.txt           # everything, incl. NucDB v1.4.0 and pytest
@@ -139,13 +142,14 @@ A program that runs without Python — built with PyInstaller, see
 - **Linux:** `packaging/build.sh` makes one file
   `dist/plotSPE-<version>-x86_64.AppImage`: start it for the window,
   `plotSPE-….AppImage --cli …` is the command line. gnuplot comes from the
-  system.
+  system (or is bundled from a `gnuplot/` folder in the repo root).
 - **Windows:** `packaging\build.bat` makes `dist/plotSPE-<version>-windows.zip`,
   a portable folder with the window `plotSPE.exe` and the command line
-  `plotspe-cli.exe`; a `gnuplot/` folder in the repo root is bundled.
+  `plotspe-cli.exe`; gnuplot only when a `gnuplot/` folder is in the repo
+  root (optional).
 - **macOS:** `packaging/build.sh` makes `dist/plotSPE.app` and `dist/plotSPE/`.
 - **GitHub Actions** builds the AppImage and the zip on demand and for a tag
-  `v*` (`.github/workflows/package.yml`; the Windows zip with gnuplot).
+  `v*` (`.github/workflows/package.yml`; neither package includes gnuplot).
 
 Each build ends with the self-test (`--selftest`: modules, nuclide data,
 gnuplot, translations, settings folder, Qt). tkinter is deliberately **not**
@@ -634,8 +638,10 @@ plt.rcParams.update({
 
 Every axis also gets a `StrMethodFormatter("{x:g}")` tick formatter, the
 equivalent of the `\mathdefault` workaround, so the generated `.pgf` compiles
-without LaTeX errors. PGF export (and PDF/PNG with *Use LaTeX*) requires a working
-TeX installation; if the TeX system is missing the app reports a clear message.
+without LaTeX errors. PGF export requires a working TeX installation; if the TeX
+system is missing the app reports a clear message. PDF/PNG and the window with
+*Use LaTeX* are drawn without LaTeX where none is installed (said in the status
+bar or on the console; the setting stays on).
 
 ---
 

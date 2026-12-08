@@ -83,9 +83,12 @@ most important parts, with the licences their metadata name:
   brings. Libraries every Linux system has (the C and C++ runtime, X11,
   fontconfig, FreeType, zlib ...) are not bundled.
 
-Only in the Windows package: gnuplot (the unchanged official binary),
-Copyright Thomas Williams, Colin Kelley. The libraries delivered with
-gnuplot lie with their licences in the folder gnuplot/ of the package.
+gnuplot is not part of the packages: only when gnuplot was bundled by
+whoever built the package (a folder gnuplot/ in the repo root at build
+time, see packaging/README.md) does a package carry gnuplot (the program
+unchanged, as it came), Copyright Thomas Williams, Colin Kelley. What came
+with it in that folder (libraries, their licences) lies in the folder
+gnuplot/ of the package.
 gnuplot's copyright and permission notice (file Copyright of its source
 tree, https://sourceforge.net/projects/gnuplot/):
 

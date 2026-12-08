@@ -111,6 +111,7 @@ TEXTS = {
     "status.preview": "Live-Vorschau",
     "status.engine": "plottet mit %s",
     "status.engine_style": "%s (Stil %s)",
+    "status.engine_stand_in": "%s — gnuplot nicht gefunden",
     # --- Plot settings > Engine: the matplotlib style (labels.MPL_STYLE, A028)
     "dialog.mpl_style.group": "matplotlib-Stil",
     "dialog.mpl_style.label": "Stil",
@@ -935,6 +936,10 @@ TEXTS = {
     "dialog.plot_settings.engine_note": (
         "gnuplot ist die Vorgabe. matplotlib zeichnet dieselben Daten; "
         "PGF-Dateien für LaTeX macht immer matplotlib."),
+    "dialog.plot_settings.engine_stand_in": (
+        "gnuplot ist auf diesem Rechner nicht installiert: matplotlib zeichnet "
+        "an seiner Stelle (auch die Live-Vorschau). Die Wahl hier bleibt — "
+        "ist gnuplot installiert, plottet wieder gnuplot."),
     "dialog.plot_settings.mpl_note": (
         "Für die matplotlib-Engine und jede PGF-Datei (auch mit gnuplot als "
         "Engine)."),
@@ -944,7 +949,8 @@ TEXTS = {
     "dialog.plot_settings.usetex": "LaTeX für Text verwenden (text.usetex)",
     "dialog.plot_settings.usetex_tip": (
         "Nur matplotlib-Engine: PDF/PNG und das Fenster setzen ihren Text "
-        "mit LaTeX"),
+        "mit LaTeX. Ohne LaTeX-Installation werden sie ohne LaTeX gezeichnet "
+        "(die Einstellung bleibt); ein PGF braucht immer das TeX-System"),
     "dialog.plot_settings.font_family_tip": (
         "z. B. serif, sans-serif, DejaVu Sans"),
     "dialog.plot_settings.font_family": "Schriftfamilie (font.family)",
@@ -1279,15 +1285,22 @@ TEXTS = {
     "msg.win.gnuplot_missing_title": "gnuplot nicht gefunden",
     "msg.win.gnuplot_missing_status": (
         "gnuplot nicht gefunden — keine Vorschau (siehe Hinweis; Hilfe › Über plotSPE)"),
-    "msg.win.gnuplot_way_out": (
-        "Bis dahin kann die matplotlib-Engine „Plot anzeigen“ und „Plot "
-        "speichern…“ zeichnen: Plot-Einstellungen › Engine."),
+    # --- A057: gnuplot missing, matplotlib draws instead
+    "msg.win.gnuplot_optional": (
+        "gnuplot nicht gefunden — es wird mit matplotlib gezeichnet; gnuplot "
+        "ist optional (Hilfe › Über plotSPE)"),
     "msg.win.mpl_missing_title": "matplotlib nicht verfügbar",
     "msg.win.mpl_missing": (
         "Die matplotlib-Engine braucht das Paket 'matplotlib'.\nInstallieren "
         "Sie es oder stellen Sie die Engine wieder auf gnuplot."),
     "msg.win.replace_question": "%s gibt es schon.\nErsetzen?",
     "msg.win.saved": "%s gespeichert",
+    "msg.win.no_latex": (
+        "LaTeX nicht gefunden — matplotlib hat den Text ohne LaTeX gesetzt "
+        "(die Einstellung bleibt an)"),
+    "msg.win.no_dvipng": (
+        "dvipng nicht gefunden — matplotlib hat den Text ohne LaTeX gesetzt "
+        "(die Einstellung bleibt an)"),
     "msg.win.wrote": "Geschrieben: %s",
     "msg.win.library": "Nuklidbibliothek: %d Nuklide",
     "msg.win.library_unusable": (
@@ -1520,12 +1533,13 @@ TEXTS = {
     "msg.core.gnuplot_not_found": (
         "gnuplot konnte nicht gestartet werden (versucht: {exe!r}). "
         "Installieren Sie gnuplot und legen Sie es in den PATH, oder — für "
-        "eine Windows-exe — legen Sie vor dem Bau mit packaging/build.bat "
-        "einen Ordner gnuplot/ (mit bin/gnuplot.exe) ins Hauptverzeichnis."),
+        "ein gebautes Programm — legen Sie vor dem Bau (packaging/build.bat "
+        "oder build.sh) einen Ordner gnuplot/ (mit bin/gnuplot.exe bzw. "
+        "bin/gnuplot) ins Hauptverzeichnis."),
     # --- A049: gnuplot missing — what to do, per platform
     "msg.core.gnuplot_missing": (
         "gnuplot konnte nicht gestartet werden (versucht: {exe!r}) — die "
-        "Vorschau und die Plots der gnuplot-Engine brauchen es. {install}"),
+        "Plots der gnuplot-Engine brauchen es. {install}"),
     "msg.core.gnuplot_install.windows": (
         "Installieren Sie gnuplot von http://www.gnuplot.info (das "
         "Windows-Installationsprogramm; \"Add application directory to your "
@@ -1588,6 +1602,10 @@ TEXTS = {
     "dialog.about.gnuplot": "Plot-Programm: {version}",
     "dialog.about.gnuplot_missing": (
         "Plot-Programm: gnuplot nicht gefunden ({exe})"),
+    "dialog.about.gnuplot_optional": (
+        "Plot-Programm: matplotlib — gnuplot wurde nicht gefunden ({exe}). "
+        "gnuplot ist optional: matplotlib zeichnet die Vorschau und alle "
+        "Plots. {install}"),
     "dialog.about.docs": "Dokumentation: <a href=\"{url}\">{path}</a>",
     "dialog.about.docs_missing": (
         "Dokumentation: noch nicht gebaut — <code>{command}</code>"),
@@ -1698,6 +1716,15 @@ TEXTS = {
         "Auto plot: die matplotlib-Engine ist gewählt, aber matplotlib ist "
         "nicht installiert."),
     "msg.console.plot_wrote": "Auto plot: %s geschrieben",
+    "msg.console.no_latex": (
+        "Auto plot: LaTeX nicht gefunden — matplotlib setzt den Text ohne "
+        "LaTeX (die Einstellung bleibt an)."),
+    "msg.console.no_dvipng": (
+        "Auto plot: dvipng nicht gefunden — matplotlib setzt den Text ohne "
+        "LaTeX (die Einstellung bleibt an)."),
+    "msg.console.gnuplot_stand_in": (
+        "Auto plot: gnuplot nicht gefunden — es wird mit matplotlib geplottet "
+        "(gnuplot ist optional)."),
     "msg.console.plot_gnuplot_failed": (
         "Auto plot: gnuplot ist fehlgeschlagen (Exit-Code %d)."),
     "msg.console.plot_not_written": "Auto plot: konnte nicht schreiben: %s",
@@ -1807,7 +1834,8 @@ TEXTS = {
         "window, pdf, png oder pgf (pgf: matplotlib); Vorgabe: die "
         "Einstellung outputradio (window)"),
     "cli.plot_engine": (
-        "Plot-Engine; Vorgabe: die Einstellung plot_engine (gnuplot)"),
+        "Plot-Engine; Vorgabe: die Einstellung plot_engine (gnuplot; "
+        "matplotlib, wenn gnuplot nicht installiert ist)"),
     "cli.export": "Spektren exportieren (csv, xlsx, hdtv, meta, gp)",
     "cli.export_description": "Spektren exportieren",
     "cli.export_csv": "<name>.csv neben jedem Spektrum",
@@ -1891,6 +1919,7 @@ TEXTS = {
     "cli.selftest.title": "plotSPE {version} Selbsttest (Python {python}, {system})",
     "cli.selftest.ok": "OK",
     "cli.selftest.missing": "FEHLT",
+    "cli.selftest.note": "HINWEIS",
     "cli.selftest.modules": "Module: {count} importiert",
     "cli.selftest.modules_failed": (
         "Module: {failed} von {count} nicht importierbar — {names}"),
@@ -1901,6 +1930,9 @@ TEXTS = {
     "cli.selftest.gnuplot_silent": (
         "gnuplot: {exe} ist da, aber '{exe} --version' antwortet nicht"),
     "cli.selftest.gnuplot_failed": "gnuplot nicht nutzbar: {problem}",
+    "cli.selftest.gnuplot_optional": (
+        "gnuplot nicht gefunden (optional: die matplotlib-Engine plottet "
+        "ohne): {problem}"),
     "cli.selftest.qt": (
         "Qt: Plattform-Plugin {platform!r} gestartet (PySide6 {version})"),
     "cli.selftest.qt_failed": "Qt: {error}",

@@ -4,11 +4,12 @@ for a source tree and a pip installation as well.
 
 One line per point, ``OK`` or ``MISSING`` (German ``FEHLT``), in the
 language of the command line; exit code 0 when everything is there, 1
-otherwise. Headless — the Qt check starts the platform plugin
+otherwise. What is optional and not there is a ``NOTE`` (``HINWEIS``) that
+does not count as missing: gnuplot, as long as matplotlib can plot (A056). Headless — the Qt check starts the platform plugin
 ``offscreen``, no window opens — and well below 30 seconds.
 
 The points (:data:`CHECKS`): every module of the program imports; the NucDB
-nuclide data (number of nuclides); gnuplot (its version); the text catalogue
+nuclide data (number of nuclides); gnuplot (its version; optional); the text catalogue
 and Qt's own translations (``qtbase_<language>.qm``); the quick guides; the
 licence (a packaged program: also the third-party licences); the folder of the configuration file is writable; Qt starts with
 the platform plugin ``offscreen``. A check that raises counts as missing,
@@ -93,10 +94,18 @@ def check_nuclide_data():
 
 
 def check_gnuplot():
-    from plotspe.core import gnuplot_backend
+    """gnuplot answers with its version. It is optional (A056): a package
+    carries it only when whoever built it bundled it, and the matplotlib
+    engine plots without it - so a gnuplot that is not there is a note
+    (``None``), missing only when matplotlib is not there either. A gnuplot
+    that is there but gives no answer is missing (a broken one)."""
+    from plotspe.core import gnuplot_backend, mpl_backend
     exe = gnuplot_backend.gnuplot_executable()
     problem = gnuplot_backend.missing_gnuplot(exe)
     if problem is not None:
+        if mpl_backend.matplotlib_available():
+            return None, tr("cli.selftest.gnuplot_optional",
+                            problem=shown(problem))
         return False, tr("cli.selftest.gnuplot_failed", problem=shown(problem))
     version = gnuplot_backend.gnuplot_version(exe)
     if not version:
@@ -258,13 +267,16 @@ CHECKS = (check_modules, check_nuclide_data, check_gnuplot, check_catalog,
 
 def run(out=None, checks=CHECKS):
     """Run *checks*, one line each on *out* (default: stdout); returns
-    the exit code: 0 everything OK, 1 something missing."""
+    the exit code: 0 everything OK, 1 something missing. A check returns
+    ``(ok, text)``; ``ok`` None is a note on something optional that is
+    not there, which does not count as missing."""
     out = sys.stdout if out is None else out
     import plotspe
     _say(tr("cli.selftest.title", version=plotspe.__version__,
             python=platform.python_version(), system=platform.system()), out)
     ok_word, missing_word = tr("cli.selftest.ok"), tr("cli.selftest.missing")
-    width = max(len(ok_word), len(missing_word))
+    note_word = tr("cli.selftest.note")
+    width = max(len(ok_word), len(missing_word), len(note_word))
     missing = 0
     for check in checks:
         try:
@@ -273,8 +285,9 @@ def run(out=None, checks=CHECKS):
             ok, text = False, "%s: %s: %s" % (
                 check.__name__.replace("check_", ""), type(exc).__name__,
                 shown(exc))
-        missing += not ok
-        _say("%-*s %s" % (width, ok_word if ok else missing_word, text), out)
+        missing += ok is not None and not ok
+        word = note_word if ok is None else ok_word if ok else missing_word
+        _say("%-*s %s" % (width, word, text), out)
     _say(tr("cli.selftest.result_ok") if not missing
          else tr("cli.selftest.result_missing", count=missing), out)
     return 0 if not missing else 1

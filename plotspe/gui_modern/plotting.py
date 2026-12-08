@@ -11,6 +11,12 @@ Inline preview
     verbatim — only the terminal/output lines are swapped and the chrome is
     recoloured for the dark retina canvas; data and plot lines are untouched.
 
+Without gnuplot (A057)
+    When gnuplot cannot be started, matplotlib draws the inline preview
+    (:func:`_render_mpl_preview`) and its :class:`PreviewMap` comes from
+    the axes; "Show plot"/"Save plot…" follow the effective engine
+    (:mod:`plotspe.core.plot_engine`). With gnuplot nothing changes.
+
 Interactive window
     We send the driver's command list (with the state's own terminal, e.g. wxt)
     straight to a persistent :class:`plotspe.core.gnuplot_backend.gp` process via
@@ -37,7 +43,7 @@ from plotspe.core.gnuplot_backend import (
 from plotspe.core.gnuplot_script import (
     RANGE_RESET_COMMANDS, X2_RESET_COMMANDS, Y2_GRID_RESET, Y2_RESET_COMMANDS,
     range_reset_commands, timeout_message)
-from plotspe.core import plot_style
+from plotspe.core import plot_engine, plot_style
 from plotspe.core.roi_stats import roi_span_x
 from . import driver
 
@@ -93,6 +99,7 @@ _PREVIEW_GRID = "#3a3f4b"
 # above anything the body or custom commands are likely to use — and above
 # the driver's user-ROI rectangles (901..), so the highlight draws on top.
 _HIGHLIGHT_COLOR = "#4f9cf0"
+_HIGHLIGHT_ALPHA = 0.22
 _HIGHLIGHT_OBJECT_ID = 999
 
 # User-ROI rectangles on the dark preview canvas: the dark UI palette's
@@ -153,6 +160,26 @@ class PreviewMap:
         self.x_max = x_max
         self.base = x_log_base if x_log_base and x_log_base > 0 else 10.0
         self.logx = bool(logx) and x_min > 0 and x_max > 0
+
+    @classmethod
+    def from_box(cls, png_w, png_h, left, right, top, bottom, x_min, x_max,
+                 logx, base=10.0):
+        """A map from a plot area given directly in PNG pixels (top-left
+        origin) and the x values at its left/right edge — the matplotlib
+        preview (A057) reads them from its axes. Same interface and the same
+        lin/log interpolation as the gnuplot map."""
+        m = cls.__new__(cls)
+        m.png_w = png_w
+        m.png_h = png_h
+        m.left = float(left)
+        m.right = float(right)
+        m.top = float(top)
+        m.bottom = float(bottom)
+        m.x_min = x_min
+        m.x_max = x_max
+        m.base = base if base and base > 0 else 10.0
+        m.logx = bool(logx) and x_min > 0 and x_max > 0
+        return m
 
     def contains(self, px, py):
         """Whether a PNG pixel (top-left origin) lies inside the plot area."""
@@ -315,18 +342,28 @@ def _highlight_object(state, highlight, channelja):
     The object exists ONLY in the preview script; exports and the
     interactive window never see it.
     """
+    span = _highlight_span(state, highlight, channelja)
+    if span is None:
+        return None
+    x1, x2 = span
+    return ("set object %d rectangle from first %g, graph 0 "
+            'to first %g, graph 1 fc rgb "%s" '
+            'fs transparent solid %g border rgb "%s" behind'
+            % (_HIGHLIGHT_OBJECT_ID, x1, x2,
+               _HIGHLIGHT_COLOR, _HIGHLIGHT_ALPHA, _HIGHLIGHT_COLOR))
+
+
+def _highlight_span(state, highlight, channelja):
+    """``(x1, x2)`` in axis units of the ROI *highlight* addresses (see
+    :func:`_highlight_object`), or None when no such ROI row exists — the
+    one place both preview engines take the shaded span from."""
     path, roi_index, *rest = highlight
     is_user = bool(rest[0]) if rest else False
     for row in driver.roi_analysis(state):
         if (row["path"] == path and row["roi_index"] == roi_index
                 and bool(row.get("user")) == is_user):
             # the drawn ROI: channel k covers [E(k-1/2), E(k+1/2)] (A019)
-            x1, x2 = roi_span_x(row["lo"], row["hi"], row["koeff"], channelja)
-            return ("set object %d rectangle from first %g, graph 0 "
-                    'to first %g, graph 1 fc rgb "%s" '
-                    'fs transparent solid 0.22 border rgb "%s" behind'
-                    % (_HIGHLIGHT_OBJECT_ID, x1, x2,
-                       _HIGHLIGHT_COLOR, _HIGHLIGHT_COLOR))
+            return roi_span_x(row["lo"], row["hi"], row["koeff"], channelja)
     return None
 
 
@@ -430,7 +467,7 @@ def render_preview_png(state, highlight=None, color_override=None):
     preview only (used to dim non-emphasised spectra); None leaves colours
     untouched.
     """
-    global _preview_serial, _last_preview_png, _last_preview_map
+    global _preview_serial, _last_preview_map
     files = state.enabled_filenames()
     if not files:
         _last_preview_map = None
@@ -440,6 +477,15 @@ def render_preview_png(state, highlight=None, color_override=None):
     data_file = os.path.join(tmpdir, "data.csv")
     _preview_serial += 1
     png_path = os.path.join(tmpdir, "preview_%d.png" % _preview_serial)
+
+    if plot_engine.preview_engine() == plot_engine.MATPLOTLIB:
+        # no gnuplot here (A057): matplotlib draws the preview — with
+        # gnuplot the preview below stays exactly as it was
+        _last_preview_map = None
+        _last_preview_map = _render_mpl_preview(
+            state, png_path, highlight, color_override)
+        _forget_previous_png(png_path)
+        return png_path
 
     # Write the data file via the same m_str transpose the tkinter save() uses
     # — only when its columns changed (A011 punkt 10).
@@ -476,13 +522,78 @@ def render_preview_png(state, highlight=None, color_override=None):
             "terminals).\n" + detail)
     _last_preview_map = _parse_preview_map(proc.stdout, png_path,
                                            _x_log_active(cmds))
+    _forget_previous_png(png_path)
+    return png_path
+
+
+def _forget_previous_png(png_path):
+    """Remove the previous preview image; *png_path* is the current one."""
+    global _last_preview_png
     if _last_preview_png and _last_preview_png != png_path:
         try:
             os.remove(_last_preview_png)
         except OSError:
             pass
     _last_preview_png = png_path
-    return png_path
+
+
+#: the matplotlib preview (A057): 1800 x 1300 pixels like the gnuplot
+#: preview (_PREVIEW_SIZE), at 200 dpi (a 9 x 6.5 inch figure)
+_MPL_PREVIEW_PX = (1800, 1300)
+_MPL_PREVIEW_DPI = 200
+
+
+def _mpl_preview_spans(state, highlight, channelja):
+    """The bands of the matplotlib preview: every user ROI (violet, as the
+    gnuplot preview's rectangles — on the curve shifted by its x-offset)
+    and the highlighted ROI on top."""
+    spans = []
+    for span in driver.user_roi_spans(state):
+        x1, x2 = roi_span_x(span["lo"], span["hi"], span["koeff"], channelja)
+        spans.append((x1 + span["x_offset"], x2 + span["x_offset"],
+                      _USER_ROI_PREVIEW_COLOR, driver._USER_ROI_FILL, None))
+    if highlight is not None:
+        hit = _highlight_span(state, highlight, channelja)
+        if hit is not None:
+            spans.append((hit[0], hit[1], _HIGHLIGHT_COLOR,
+                          _HIGHLIGHT_ALPHA, _HIGHLIGHT_COLOR))
+    return spans
+
+
+def _render_mpl_preview(state, png_path, highlight=None, color_override=None):
+    """The live preview drawn by matplotlib (A057: gnuplot is not there):
+    the plot of :func:`driver.build_plot_series` in the chosen matplotlib
+    style on the dark preview canvas, Multiple plots as one plot (like the
+    gnuplot preview), the user ROIs and the highlighted ROI as bands, the
+    emphasis colours of *color_override*. Returns its :class:`PreviewMap`
+    (taken from the axes, so marker, wheel zoom and ROI clicks work as on
+    the gnuplot preview). Raises RuntimeError when matplotlib fails."""
+    from plotspe.core import mpl_backend
+    spec = driver.build_plot_series(state)
+    if color_override:
+        files = state.enabled_filenames()
+        spec["series"] = [
+            dict(s, color=color_override.get(files[i], s["color"]))
+            if i < len(files) else s
+            for i, s in enumerate(spec["series"])]
+    colors = {"background": _PREVIEW_BG, "foreground": _PREVIEW_FG,
+              "grid": _PREVIEW_GRID}
+    try:
+        geo = mpl_backend.render_preview(
+            spec, state.settings, png_path, size_px=_MPL_PREVIEW_PX,
+            dpi=_MPL_PREVIEW_DPI, colors=colors,
+            spans=_mpl_preview_spans(state, highlight, spec["channelja"]))
+    except Exception as exc:  # noqa: BLE001 — shown in the preview area
+        raise RuntimeError("matplotlib could not draw the preview: %s"
+                           % exc) from exc
+    if not _valid_png(png_path):
+        raise RuntimeError("matplotlib produced no valid image.")
+    if geo["right"] <= geo["left"] or geo["bottom"] <= geo["top"] \
+            or geo["x_max"] == geo["x_min"]:
+        return None
+    return PreviewMap.from_box(geo["png_w"], geo["png_h"], geo["left"],
+                               geo["right"], geo["top"], geo["bottom"],
+                               geo["x_min"], geo["x_max"], geo["logx"])
 
 
 _FILE_TARGETS = ("pdf", "png")
@@ -544,7 +655,28 @@ def multiple_files(state, ext):
     plots to pdf/png — the files are named after the spectra, as ever)."""
     return (ext in (".pdf", ".png")
             and "Multiple" in (state.get("plotway") or "")
-            and state.get("plot_engine", "gnuplot") != "matplotlib")
+            and plot_engine.effective(state.settings) != plot_engine.MATPLOTLIB)
+
+
+def draws_with_matplotlib(state, ext):
+    """Whether "Save plot…" draws *ext* with matplotlib: a ``.pgf``
+    always, pdf/png with the matplotlib engine (also where it stands in
+    for a missing gnuplot, A057)."""
+    return (ext == ".pgf"
+            or (ext in (".pdf", ".png")
+                and plot_engine.effective(state.settings)
+                == plot_engine.MATPLOTLIB))
+
+
+def latex_left_out(state, ext):
+    """Whether "Save plot…" draws *ext* with matplotlib without LaTeX
+    although "Use LaTeX for text" is on (no LaTeX runs here, A058) — the
+    window says so after the file is written: the program that is missing
+    ("latex" or "dvipng", :func:`plotspe.core.plot_engine.latex_missing`),
+    else None."""
+    if not draws_with_matplotlib(state, ext):
+        return None
+    return plot_engine.latex_missing(state.settings, ext)
 
 
 def save_plot(state, path):
@@ -553,7 +685,8 @@ def save_plot(state, path):
 
     - ``.gp``: the gnuplot script, its data file (``.csv``, never
       overwriting one) beside it (:func:`driver.export_gp`);
-    - ``.pgf`` — or any format with the matplotlib engine: matplotlib;
+    - ``.pgf`` — or any format with the matplotlib engine (also where it
+      stands in for a missing gnuplot, A057): matplotlib;
     - ``.pdf``/``.png`` with gnuplot: rendered into a temporary folder
       next to *path* and moved onto it (an existing file is replaced only
       after a successful run — the dialog asked before). Multiple plots
@@ -567,11 +700,13 @@ def save_plot(state, path):
         raise ValueError("unknown plot file format: %r" % ext)
     if ext == ".gp":
         return [driver.export_gp(state, path=path)]
-    if ext == ".pgf" or state.get("plot_engine", "gnuplot") == "matplotlib":
+    if draws_with_matplotlib(state, ext):
         from plotspe.core import mpl_backend
         if not mpl_backend.matplotlib_available():
             raise RuntimeError("Saving %s needs the 'matplotlib' package." % ext)
-        mpl_backend.save(driver.build_plot_series(state), state.settings, path)
+        # without a LaTeX that runs: the text without it (A058)
+        mpl_backend.save(driver.build_plot_series(state),
+                         plot_engine.mpl_settings(state.settings, ext), path)
         return [path]
     probe = state.copy()
     probe.set("outputradio", ext[1:])

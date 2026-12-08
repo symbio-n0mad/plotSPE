@@ -7,8 +7,10 @@
 ## 1. What the app is
 
 tkinter + gnuplot desktop app to process and plot Maestro/GammaVision `.spe`
-gamma-spectrum files. Ships as a standalone Windows `.exe` with Python + gnuplot
-bundled. Author: Sebastian; licence GPL-3.0-or-later (`LICENSE`).
+gamma-spectrum files. (Today: a PySide6 program, packaged for Windows, macOS and
+Linux with Python but without gnuplot — gnuplot is optional since A056, and
+without it matplotlib draws the preview and the plots, A057:
+`plotspe/core/plot_engine.py`.) Author: Sebastian; licence GPL-3.0-or-later (`LICENSE`).
 Contains Ben Schneider's pyGnuplot `gp` class (MIT, see `NOTICE`). Program
 packages also carry `licenses/` (third-party licences, collected by
 `packaging/collect_licenses.py`, A054; since A055 also the system libraries
@@ -46,6 +48,8 @@ plotspe/
     zoom.py           # A014: preview wheel zoom - window about the pointer (lin/log), minimum width, y full scale
     gnuplot_script.py # get_gnuplot_command, generate_plots_with_counts, make_plotlines fragment builder (pure)
     gnuplot_backend.py# slim gp replacement (c/save + m_str, OS-aware launch)
+    plot_engine.py    # A057: which engine draws - the chosen one, or matplotlib for a missing gnuplot (setting kept)
+    mpl_backend.py    # matplotlib engine (pdf/png/pgf, window); A057: render_preview = the live preview without gnuplot
     config.py         # load/save + schema model
   gui_tk/             # existing GUI, refactored to call core
   gui_modern/         # new PySide6 GUI (additive, via toggle button)

@@ -47,7 +47,8 @@ Regeln:
   nichts geschrieben.
 - **Ohne Qt:** `plotspe`, `--help` und alle Befehle laden kein PySide6;
   matplotlib nur für `plot --engine matplotlib` oder `--format pgf`, gnuplot
-  nur für `plot` mit gnuplot. Fehlt es, sagt der Befehl es (Exit-Code 1).
+  nur für `plot` mit gnuplot – fehlt gnuplot, plottet matplotlib (A057). Fehlt
+  ein gebrauchtes Paket, sagt der Befehl es (Exit-Code 1).
 - **Sprache:** Hilfe, Meldungen und Fehler auf Englisch oder Deutsch –
   `--lang en|de` vor dem Befehl, sonst der Schlüssel `language` der
   `--config`-Datei, sonst die Umgebungsvariable `PLOTSPE_LANG`, sonst
@@ -125,7 +126,7 @@ Beispiel
 | `--help` | Hilfe zum Befehl (auch `plotspe --help`) |
 | `--version` | nur `plotspe --version`: die Programmversion (dieselbe wie *Help › About*) |
 | `--lang` | nur vor dem Befehl: Sprache der Hilfe und der Meldungen, `en` oder `de` (Vorrang vor `language` der `--config` und `PLOTSPE_LANG`) |
-| `--selftest` | nur ohne Befehl: prüft die Installation (Module, Nukliddaten, gnuplot, Qt, Übersetzungen, Kurzanleitungen, Lizenz, Konfigurationsordner) – eine Zeile je Punkt `OK`/`FEHLT`, Exit-Code 0 oder 1; siehe unten |
+| `--selftest` | nur ohne Befehl: prüft die Installation (Module, Nukliddaten, gnuplot, Qt, Übersetzungen, Kurzanleitungen, Lizenz, Konfigurationsordner) – eine Zeile je Punkt `OK`/`HINWEIS`/`FEHLT`, Exit-Code 0 oder 1; siehe unten |
 
 Die Version steht an **einer** Stelle, `plotspe/__init__.py:__version__`; About,
 `--version` und `pyproject.toml` lesen sie dort.
@@ -153,13 +154,14 @@ plotspe --lang de --selftest
 
 prüft in einem Lauf, ohne Fenster und in wenigen Sekunden, ob alles da ist,
 was das Programm braucht – eine Zeile je Punkt, `OK` oder `FEHLT` (englisch
-`MISSING`), Exit-Code `0` (alles OK) oder `1`:
+`MISSING`), Exit-Code `0` (alles OK) oder `1`. Was optional ist und fehlt,
+steht als `HINWEIS` (`NOTE`) da und zählt nicht als fehlend:
 
 | Punkt | geprüft |
 |---|---|
 | Module | jedes Modul von `plotspe` und `plotSPE` lässt sich importieren |
 | Nukliddaten | die NucDB-Datenbank öffnet sich; Zahl der Nuklide, Datenversion, Ort |
-| gnuplot | gefunden und `gnuplot --version` antwortet; sonst, wie man es installiert |
+| gnuplot | gefunden und `gnuplot --version` antwortet (ein mitgepacktes zuerst, sonst aus dem `PATH`). Fehlt es, ein `HINWEIS` mit dem Weg zur Installation – gnuplot ist optional (A056), solange matplotlib plotten kann; ohne beide `FEHLT` |
 | Übersetzungen | jede Sprache des Katalogs hat alle Texte |
 | Qt-eigene Texte | `qtbase_de.qm` (OK, Abbrechen … auf Deutsch) dort, wo Qt sucht |
 | Kurzanleitungen | `docs/user-guide.md` und `user-guide.de.md` (bei `pip install`: `<prefix>/share/plotspe/docs/`, über die Paket-Metadaten gefunden) |
@@ -171,11 +173,22 @@ Umsetzung
 : `plotspe/selftest.py:CHECKS`; auch `python plotSPE.py --selftest` und das
   Fenster-Programm des Pakets (`plotSPE --selftest`) führen ihn aus.
 
-Fehlt gnuplot, endet `plot` (gnuplot-Engine, nicht PGF) mit Exit-Code `1` und
-der Meldung, wie man gnuplot installiert (und dem Ausweg `--engine matplotlib`,
-wenn matplotlib da ist); alle anderen Befehle brauchen gnuplot nicht. Die
-Automatik (Dateien auf `plotSPE` gezogen) endet bei *Auto plot* ebenso mit
-Exit-Code `1`.
+Fehlt gnuplot, zeichnet bei `plot` (Einstellung `plot_engine` = gnuplot)
+matplotlib an seiner Stelle – mit der Konsolenzeile „gnuplot not found —
+plotting with matplotlib (gnuplot is optional)“, Exit-Code `0`; die
+Einstellung selbst bleibt gnuplot (`plotspe/core/plot_engine.py:effective`,
+A057). Ebenso die Automatik (*Auto plot*, Dateien auf `plotSPE` gezogen).
+Nur wer ausdrücklich `--engine gnuplot` angibt, bekommt Exit-Code `1` und die
+Meldung, wie man gnuplot installiert (mit dem Ausweg `--engine matplotlib`);
+ebenso, wenn auch matplotlib fehlt. Alle anderen Befehle brauchen gnuplot nicht.
+
+Fehlt LaTeX (kein `latex`, das auf `--version` antwortet; für PNG auch kein
+`dvipng`), zeichnet matplotlib bei eingeschaltetem `mpl_usetex` ohne LaTeX –
+mit der Konsolenzeile „LaTeX not found — matplotlib sets the text without
+LaTeX (the setting stays on)“ (fehlt nur `dvipng`: „dvipng not found — …“), Exit-Code `0`, die Einstellung bleibt
+(`plotspe/core/plot_engine.py:mpl_settings`, A058). So führt auch der Ausweg
+`--engine matplotlib` auf einem Rechner ohne TeX zu einer Datei. Ausnahme ist
+`--format pgf`: ein PGF ist LaTeX-Text, matplotlib braucht dafür das TeX-System.
 
 ## Beispiele
 

@@ -2,8 +2,8 @@
 
 Replaces Ben Schneider's pyGnuplot `gp` class (MIT, 2018; licence in NOTICE)
 with only the surface the app actually uses: `c()` to send a command and
-`save()` to write column data (via `m_str`). The constructor launches gnuplot (bundled on Windows via
-sys._MEIPASS, otherwise from PATH) and drains its stdout/stderr on reader threads
+`save()` to write column data (via `m_str`). The constructor launches gnuplot (a bundled one via
+sys._MEIPASS when the package carries it, otherwise from PATH) and drains its stdout/stderr on reader threads
 so writes never block. The 9 unused pyGnuplot methods were dropped.
 
 The persistent pipe serves only the interactive window. Everything that writes
@@ -32,19 +32,30 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 MISSING_VALUE = "NaN"
 
 
-def gnuplot_executable():
+def bundled_gnuplot(base, system=None):
+	"""The gnuplot program of a folder ``gnuplot/`` under *base* —
+	``gnuplot/bin/gnuplot.exe`` on Windows, ``gnuplot/bin/gnuplot`` on
+	Linux/macOS (*system*: default this one) — or None when it is not there.
+	The packages carry gnuplot only when whoever built them put such a
+	folder into the repo root (A056)."""
+	system = system or platform.system()
+	name = "gnuplot.exe" if system == "Windows" else "gnuplot"
+	path = os.path.join(base, "gnuplot", "bin", name)
+	return path if os.path.isfile(path) else None
+
+
+def gnuplot_executable(base=None, system=None):
 	"""Path/name of the gnuplot binary to launch.
 
-	On Windows, prefer the bundled gnuplot (PyInstaller build via
-	``sys._MEIPASS``) but fall back to one on PATH — so a manually built exe or
-	a plain source run still works when the user has gnuplot installed.
-	On Linux/macOS, gnuplot from PATH.
+	A gnuplot bundled with the built program (PyInstaller: under
+	``sys._MEIPASS``, see :func:`bundled_gnuplot`) comes first, on every
+	platform (A056); otherwise "gnuplot" from PATH — so a package without
+	gnuplot or a plain source run uses an installed one. *base* and *system*
+	stand in for the bundle folder and the platform (tests).
 	"""
-	if platform.system() == "Windows":
-		base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
-		bundled = os.path.join(base_path, "gnuplot", "bin", "gnuplot.exe")
-		return bundled if os.path.exists(bundled) else "gnuplot"
-	return "gnuplot"
+	if base is None:
+		base = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
+	return bundled_gnuplot(base, system) or "gnuplot"
 
 
 def gnuplot_version(executable=None, timeout=5.0):

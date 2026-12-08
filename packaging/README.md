@@ -74,8 +74,9 @@ ln -s plotSPE-2.0-x86_64.AppImage plotspe-cli    # a link with this name is the 
   note; unpack it and start `plotSPE/plotSPE` or `plotSPE/plotspe-cli`.
 - An AppImage is read-only: the settings go to `$XDG_CONFIG_HOME/plotSPE`
   (`~/.config/plotSPE`), see *Where the settings go*.
-- gnuplot is **not** inside: it comes from the system (`sudo apt install
-  gnuplot`), the program says so when it is missing.
+- gnuplot is **not** inside unless you bundle it (see *Bundling gnuplot*):
+  it comes from the system (`sudo apt install gnuplot`); the program says so
+  when it is missing.
 
 ## Check the build
 
@@ -84,8 +85,10 @@ dist/plotSPE/plotspe-cli --selftest          # Windows: dist\plotSPE\plotspe-cli
 dist/plotSPE/plotspe-cli --lang de --selftest
 ```
 
-One line per point, `OK` or `MISSING`/`FEHLT`, exit code 0 or 1: every module
-imports, the NucDB nuclide data (number of nuclides), gnuplot (version), the
+One line per point, `OK` or `MISSING`/`FEHLT`, exit code 0 or 1 (what is
+optional and not there is a `NOTE`/`HINWEIS` and does not count): every module
+imports, the NucDB nuclide data (number of nuclides), gnuplot (version;
+optional while matplotlib can plot), the
 text catalogue and Qt's own translations (`qtbase_de.qm`), the quick guides,
 LICENSE (in the built program also `licenses/README.txt`, see *Licences in
 the package*), the folder of `plotConfig.json` is writable, Qt starts headless
@@ -97,12 +100,14 @@ the package*), the folder of `plotConfig.json` is writable, Qt starts headless
   pandas is not needed). `matplotlib` is optional: with it, the alternative
   plotting engine / PGF-LaTeX export is bundled. The build scripts install
   `pyinstaller` for you.
-- **gnuplot 6** available:
-  - Linux/macOS: gnuplot must be **on PATH at runtime** (not bundled). If it
-    is missing, the window says so once at start (how to install it, the
-    matplotlib engine as the way out), `plotspe-cli plot` and *Auto plot* end
-    with that message and exit code 1, and the self-test reports it.
-  - Windows: bundle it — see below.
+- **gnuplot** is optional (A056): the packages carry none unless you bundle
+  it (see below). At runtime the program takes a bundled gnuplot first, then
+  gnuplot 6 on PATH. Without it there is no live preview, and the matplotlib
+  engine draws *Show plot*, *Save plot...* and *Auto plot* — so build with
+  `matplotlib` installed. The window says so once at start (how to install
+  it, the matplotlib engine as the way out), `plotspe-cli plot` and *Auto
+  plot* with the gnuplot engine end with that message and exit code 1, and
+  the self-test notes it (`NOTE`, exit code 0 when matplotlib is there).
 
 ## Where the settings go
 
@@ -114,14 +119,21 @@ settings folder (`%APPDATA%\plotSPE`, `~/Library/Application Support/plotSPE`,
 another file. *Help > About* and the self-test show the path
 (`plotspe/core/config_location.py`).
 
-## Bundling gnuplot on Windows
+## Bundling gnuplot (optional, Windows and Linux)
 
-The Windows package takes gnuplot along, so it runs without installing
-anything. The program looks for `gnuplot/bin/gnuplot.exe` in the bundle
-(`sys._MEIPASS`, see `core/gnuplot_backend.py`) before PATH. Before
-building, put a `gnuplot/` folder in the **repo root** — the simplest way
-is to copy an installed gnuplot (official installer from
-gnuplot.sourceforge.net, or `choco install gnuplot`):
+The packages do **not** include gnuplot (A056): the matplotlib engine plots
+without it, and an installed gnuplot (on PATH) is used when there is one.
+Whoever wants gnuplot inside the package — for the live preview on a machine
+without gnuplot — puts a `gnuplot/` folder with the program into the **repo
+root** before building; `packaging/plotspe.spec` then takes it along to
+`gnuplot/` in the package, where the program looks first (`sys._MEIPASS`,
+`bundled_gnuplot` in `core/gnuplot_backend.py`), before PATH. Both build
+scripts say at the start and at the end whether gnuplot is bundled
+(`python packaging/collect_licenses.py --gnuplot`); without the folder the
+package is built without gnuplot, the self-test then shows a `NOTE`.
+
+**Windows** — copy an installed gnuplot (official installer from
+gnuplot.sourceforge.net, or `choco install gnuplot`) with its DLLs:
 
 ```
 xcopy /e /i "C:\Program Files\gnuplot" gnuplot
@@ -134,9 +146,29 @@ gnuplot/
     ... (the DLLs / share/ that gnuplot needs)
 ```
 
-`packaging/plotspe.spec` auto-detects it and bundles it; `build.bat` says
-whether it found one. If you skip this, the program still builds but needs
-gnuplot on PATH at runtime (the self-test then reports `MISSING`).
+**Linux** — copy the program of the installed gnuplot and the copyright
+file of its package:
+
+```bash
+mkdir -p gnuplot/bin
+cp "$(command -v gnuplot)" gnuplot/bin/
+cp /usr/share/doc/gnuplot-qt/copyright gnuplot/      # Debian/Ubuntu; or gnuplot-nox, gnuplot-x11
+```
+
+PyInstaller takes the libraries the program links (cairo, Pango, Lua, libgd
+and, for gnuplot-qt, Qt 5 and wxWidgets) along into the package like those of
+plotSPE; `collect_licenses.py` assigns each to its system package with its
+copyright file, as for every library of the build system (see *Licences in the
+package*). The packaged program starts gnuplot with the libraries of the
+package (the bootloader's `LD_LIBRARY_PATH`); what every Linux system has
+(the C runtime, X11 …) comes from the system. gnuplot-nox links the fewest
+libraries; gnuplot-qt makes the AppImage about 40 MB larger. Its data files
+(`/usr/share/gnuplot`: help, PostScript prologues) do not go along; the cairo
+terminals of the preview and the PDF/PNG plots do not use them.
+
+**macOS** — the same layout (`gnuplot/bin/gnuplot`) is found; not tried on a
+Mac.
+
 gnuplot keeps its own licence: its copyright notice goes to
 `licenses/gnuplot/` and into `NOTICE`, the licence files of the folder stay
 in it (see *Licences in the package*).
@@ -147,11 +179,11 @@ in it (see *Licences in the package*).
 
 - **when:** by hand (*Actions › Package › Run workflow*) and for every pushed
   tag `v*` (e.g. `git tag v2.0 && git push origin v2.0`);
-- **Linux** (ubuntu-22.04): gnuplot from the system packages,
+- **Linux** (ubuntu-22.04): an installed gnuplot (system packages) for the
+  self-test, none bundled,
   `packaging/build.sh`, then the AppImage's self-test in German as an own step;
-- **Windows** (windows-latest): gnuplot via Chocolatey, copied to `gnuplot/`
-  and bundled, `packaging\build.bat`, then the unpacked zip's self-test
-  **without** the installed gnuplot on PATH (so the bundled one is used);
+- **Windows** (windows-latest): no gnuplot, `packaging\build.bat`, then the
+  unpacked zip's self-test **without** gnuplot on PATH (a `NOTE`, no failure);
 - the files are attached to the run as **artifacts** (`plotSPE-linux`,
   `plotSPE-windows`); only a **tag** also makes a **draft release** with both
   files, which is published by hand after a look;
@@ -183,7 +215,7 @@ analysis (then it is known what the package holds):
   (`packaging/licenses/LGPL-3.0.txt`), Apache-2.0 for MathJax
   (`packaging/licenses/Apache-2.0.txt`); the licence of Python itself
   (`LICENSE.txt` of the building interpreter; a warning when it is not found);
-- with a bundled `gnuplot/` folder (Windows): gnuplot's copyright notice
+- with a bundled `gnuplot/` folder: gnuplot's copyright notice
   `packaging/licenses/gnuplot-Copyright.txt` (the file `Copyright` of the
   gnuplot source tree, unchanged) to `licenses/gnuplot/`; the licence files
   inside the folder (`Copyright`, `COPYING*`, `license*`, `*LICENSE*`) stay

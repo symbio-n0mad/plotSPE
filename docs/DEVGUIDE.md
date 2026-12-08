@@ -544,6 +544,50 @@ reference`). Regeln: der Stil wirkt nur bei Engine matplotlib
 Umschalt-Regel (matplotlib ohne Wahl → modern) ist `after_engine_change`, der
 Dialog ruft sie bei jedem Engine-Wechsel. Tests: `tests/test_mpl_styles.py`.
 
+### Ohne gnuplot: wirksame Engine und matplotlib-Vorschau (A057)
+
+gnuplot ist optional. **Welche Engine zeichnet**, entscheidet an einer Stelle
+`plotspe/core/plot_engine.py`: `chosen(settings)` (die gespeicherte Wahl),
+`effective(settings)` (matplotlib auch dort, wo es für ein fehlendes gnuplot
+einspringt: `stands_in`), `preview_engine()` (gnuplot, sobald es startbar ist —
+egal welche Engine gewählt ist; sonst matplotlib) und `mpl_settings(settings,
+target)` (A058: ohne lauffähiges LaTeX — `latex --version`, für PNG/Fenster auch
+`dvipng`, je Pfad einmal gefragt — eine Kopie ohne `usetex`, bei jeder Engine;
+`.pgf` bleibt, es braucht das TeX-System ohnehin; `without_latex` sagt, ob der
+Hinweis fällig ist, `latex_missing`, welches Programm er nennt — `latex` oder `dvipng`). Wer eine neue
+Plot-Ausgabe baut, fragt `effective`, nie `settings["plot_engine"]` direkt. Die
+gespeicherte Einstellung wird nie umgeschrieben. Nutzer: `plotting.save_plot`/
+`multiple_files`, `automation._run_plot`/`gnuplot_problem`,
+`cli._plot_engine_problem` (ein ausdrückliches `--engine gnuplot` bleibt streng),
+`app._act_show_plot`/`_update_engine_label`/`_check_gnuplot`/`_about_html`,
+`mpl_styles.effective`.
+
+- **matplotlib-Vorschau:** `plotting.render_preview_png` → `_render_mpl_preview`
+  → `mpl_backend.render_preview` (ein Plot, 1800×1300 px, dunkle Leinwand über
+  `_preview_rc`, Nutzer-ROIs und Hervorhebung als `axvspan`, nie LaTeX). Die
+  `PreviewMap` entsteht mit `PreviewMap.from_box` aus der Achse
+  (`get_window_extent`, `get_xlim`, `get_xscale`) — dieselbe Schnittstelle wie
+  die gnuplot-Karte, deshalb laufen Marker, Mausrad, ⇧Ziehen und Vollbild ohne
+  Änderung. Das Layout wird einmal gerechnet und eingefroren, der rechte Rand
+  fest (`_steady_right_edge`): sonst wandert die Plotfläche mit der Breite der
+  letzten x-Beschriftung, und der Wert unter dem Mauszeiger verrutscht beim
+  Zoomen. Stufen zeichnet die Vorschau als Stufenlinie (`_stairs`,
+  `spec["fast_steps"]`): `ax.stairs` braucht für 16k Kanäle ~0,4 s allein für
+  die Datengrenzen; Dateien bleiben bei `stairs`.
+- **Abweichungen zur gnuplot-Vorschau:** eigene gnuplot-Befehle wirken nicht; eine
+  Achse ohne Bereich hat matplotlibs Rand (5 %) statt gnuplots runder Tick-Grenzen.
+- **Wie gnuplot (A058):** Mit gesetztem x-Bereich skaliert y über die Daten im
+  sichtbaren Fenster (`mpl_backend.visible_y_extent` → `_autoscale_y_to_view`,
+  Vorschau und Dateien, y1 und y2; log-y nur Werte > 0; „Standard filled“ und
+  Impulse zählen 0 mit, „Filled steps“ nicht — wie gnuplots `filledcurves`/
+  `fillsteps`). Die Legende der Vorschau nennt nur Spektren mit eigenem Titel
+  (`series["title"]` aus dem Treiber), Dateien behalten den Dateinamen.
+- **Tests:** `tests/test_nachlese_a058.py` (Autoskala, Vorschau-Legende, TeX-Rückfall).
+- **Tests:** `tests/test_ohne_gnuplot_a057.py` („kein gnuplot“ = `gnuplot_executable`
+  auf eine fehlende Datei; im Unterprozess `PATH=""`). Die bestehenden
+  Interaktions-Tests lassen sich mit einem PATH ohne gnuplot gegen die
+  matplotlib-Vorschau fahren.
+
 ### Ich will etwas schneller machen (A011)
 Erst messen: mit synthetischen Spektren (1, 4, 8 Stück) Parsen, Datenspalten,
 Datendatei, Skriptbau, gnuplot-Lauf, die ganze Vorschau-Aktualisierung, Add,
@@ -948,8 +992,10 @@ inhaltlich stimmt; passe dort die Prüfung an, wenn sich die Regel bewusst ände
   und Titel, beim Schließen eine Rückfrage).
 - **Falsche `.json` fallengelassen** → `plotConfig.previous.json` (liegt neben
   `plotConfig.json`) auf das Fenster ziehen: der Stand davor ist wieder da.
-- **Moderne Vorschau bleibt leer** → gnuplot 6 muss auf dem PATH sein; die
-  Fehlermeldung steht in der Statusleiste.
+- **Moderne Vorschau bleibt leer** → die Fehlermeldung steht in der Vorschau und
+  der Statusleiste. Ohne gnuplot zeichnet matplotlib (A057); ist gnuplot da,
+  aber kaputt, zeichnet weiter gnuplot (und scheitert) — dann gnuplot reparieren
+  oder aus dem PATH nehmen.
 - **Test rot nach `git pull`/Update** → zuerst die vier Verify-Befehle oben
   laufen lassen; sie sagen dir, *welche* Ebene betroffen ist (Unit vs. Golden).
 - **PySide-Absturz beim Menü** → prüf, ob irgendwo `QAction.menu()` aufgerufen

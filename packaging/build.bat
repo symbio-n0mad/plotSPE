@@ -10,14 +10,11 @@ REM %~dp0 is this script's folder (...\packaging\) with a trailing backslash, so
 REM the .spec is addressed absolutely and found no matter the current directory.
 cd /d "%~dp0.."
 
-REM gnuplot: a gnuplot\ folder in the repo root (with bin\gnuplot.exe) is
-REM bundled by the spec, so the program needs no installed gnuplot
-if exist "gnuplot\bin\gnuplot.exe" (
-    echo gnuplot: bundling gnuplot\ from the repo root.
-) else (
-    echo NOTE: no gnuplot\bin\gnuplot.exe in the repo root - the program will need gnuplot on PATH.
-    echo       To bundle it, copy an installed gnuplot folder, e.g. "C:\Program Files\gnuplot", to gnuplot\ first.
-)
+REM gnuplot is optional and not bundled unless a gnuplot\ folder with
+REM bin\gnuplot.exe is in the repo root (A056): the spec then takes it along.
+REM To bundle it, copy an installed gnuplot first, e.g.
+REM     xcopy /e /i "C:\Program Files\gnuplot" gnuplot
+python packaging\collect_licenses.py --gnuplot
 
 REM Help - Documentation: the HTML handbook goes into the build when it is built
 python -c "import sphinx" 2>NUL
@@ -57,5 +54,6 @@ set "RESULT=%ERRORLEVEL%"
 echo.
 echo Done: %PACKAGE%
 echo The same program unpacked: dist\plotSPE\  (plotSPE.exe windowed, plotspe-cli.exe with a console)
+python packaging\collect_licenses.py --gnuplot
 if not "%RESULT%"=="0" echo The self-test found a problem (MISSING above) - the package is built, but check that first.
 endlocal & exit /b %RESULT%

@@ -35,9 +35,20 @@ einem Marker wie in Maestro, wertet ROIs und Peaks aus, kalibriert Energie und
 Effizienz, korrigiert den Zerfall und exportiert nach csv, xlsx, HDTV und als
 gnuplot-Skript. Jede Aktion kann auch ohne Fenster laufen („Automatik“).
 
-gnuplot muss installiert sein (im `PATH`; das Windows-Programm bringt sein
-eigenes mit); fehlt es, sagt das Fenster es einmal beim Start, mit dem Weg zur
-Installation. Die Einstellungen speichert das Programm in `plotConfig.json` —
+gnuplot ist optional: ist es da, zeichnet es die Live-Vorschau und die
+Plots der gnuplot-Engine (der Vorgabe). Dafür installieren Sie es (im
+`PATH`; die Programmpakete enthalten es nicht). Ohne gnuplot **zeichnet
+matplotlib alles**: die Live-Vorschau (mit Marker, Mausrad-Zoom, ROI-Klick
+und Vollbild wie gewohnt), *Plot anzeigen*, *Plot speichern…*, *Auto plot*
+und `plotspe plot`. Das Fenster sagt es einmal beim Start in der
+Statuszeile; der Titel der Vorschau lautet dann „plottet mit matplotlib … —
+gnuplot nicht gefunden“. Ihre Engine-Wahl bleibt gespeichert: ist gnuplot
+installiert, plottet wieder gnuplot.
+Ebenso LaTeX: Ist *LaTeX für Text* an (die Vorgabe), aber kein LaTeX
+installiert, setzt matplotlib den Text ohne LaTeX und sagt es in der
+Statuszeile (oder auf der Konsole); die Einstellung bleibt an. Nur ein **PGF**
+braucht das TeX-System in jedem Fall.
+Die Einstellungen speichert das Programm in `plotConfig.json` —
 wo, zeigt *Hilfe > Über plotSPE*; `plotspe --selftest` prüft die Installation.
 Dateiendungen werden in jeder Schreibweise erkannt (`.spe`, `.SPE`,
 `.Spe`, `.chn`, `.json`, …). Eine Datei, die plotSPE selbst benennt (Addieren,
@@ -62,7 +73,12 @@ vorhandene `.spe` wird nie überschrieben).
 
 ## Die Vorschau, der Marker und die Tasten
 
-Die *Live-Vorschau* wird immer mit gnuplot gezeichnet. Mit **Auto** folgt sie
+Die *Live-Vorschau* zeichnet gnuplot — ohne gnuplot matplotlib (im gewählten
+matplotlib-Stil; die eigenen gnuplot-Befehle – Reiter *Eigenes gnuplot* – wirken dort nicht, und eine
+Achse ohne gesetzten Bereich hat den kleinen Rand von matplotlib statt der
+runden Tick-Werte von gnuplot; wie bei gnuplot nennt die Legende nur Spektren mit
+eigenem Legendentext). Hineingezoomt (ein x-Bereich gesetzt) skaliert die
+y-Achse über die sichtbaren Daten, bei beiden Engines. Mit **Auto** folgt sie
 jeder Änderung (auch **Ansicht > Vorschau automatisch aktualisieren**); sonst
 **↻** drücken (**Ansicht > Vorschau aktualisieren**, Strg+Umschalt+R). Der Knopf **⛶** oder **F11**
 (**Ansicht > Vorschau im Vollbild**) zeigt die Vorschau im Vollbild (Esc verlässt es). Ein Klick in den
@@ -127,8 +143,8 @@ enthält das übrige Aussehen des Plots, in Reitern:
 Leere Stilfelder behalten die Vorgabe der Engine, eine ältere Konfiguration
 zeichnet also genau wie bisher. Felder, die für die gewählte Engine nicht gelten, sind
 ausgegraut. **Reiter auf Standard zurücksetzen** setzt die Felder eines Reiters zurück (wirksam
-mit OK). Die Live-Vorschau wird immer mit gnuplot gezeichnet und zeigt Legende,
-Schriften und Linienbreite; die Größe gilt für gespeicherte Dateien.
+mit OK). Die Live-Vorschau zeichnet gnuplot (ohne gnuplot matplotlib) und zeigt
+Legende, Schriften und Linienbreite; die Größe gilt für gespeicherte Dateien.
 Titel, Beschriftungen und Legendentexte erscheinen wörtlich (auch `\` und Anführungszeichen),
 gnuplot-Escapes wie `\n` oder oktale Escapes wirken dort also nicht mehr;
 Tief-/Hochstellung mit `_ ^ { }` wirkt weiterhin.

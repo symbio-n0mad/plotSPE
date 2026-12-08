@@ -429,6 +429,35 @@ def gnuplot_license_files(gnuplot_dir):
     return sorted(found)
 
 
+#: where a build finds the gnuplot it takes along: gnuplot/bin/<program>
+#: in the repo root (the same layout the program looks for, A056)
+GNUPLOT_PROGRAM = {"Windows": "gnuplot.exe"}
+
+
+def gnuplot_to_bundle(root, system=None):
+    """The gnuplot folder a build takes along (A056), with the line the build
+    prints: ``(folder, note)``. The folder is ``<root>/gnuplot`` when it
+    holds the program, ``bin/gnuplot.exe`` on Windows, ``bin/gnuplot`` on
+    Linux/macOS (*system*: default this one) - otherwise None: the package
+    carries no gnuplot, the program uses an installed one (or the matplotlib
+    engine). gnuplot is never bundled unless whoever builds puts it there."""
+    import platform
+    system = system or platform.system()
+    program = GNUPLOT_PROGRAM.get(system, "gnuplot")
+    folder = os.path.join(root, "gnuplot")
+    if os.path.isfile(os.path.join(folder, "bin", program)):
+        return folder, ("gnuplot: bundling %s (bin/%s) - it goes into the "
+                        "package at gnuplot/, its licence to licenses/gnuplot/"
+                        % (folder, program))
+    if os.path.isdir(folder):
+        return None, ("NOTE: %s holds no bin/%s - gnuplot is NOT bundled."
+                      % (folder, program))
+    return None, ("NOTE: gnuplot is not bundled (optional): the program uses "
+                  "an installed gnuplot, or the matplotlib engine. To bundle "
+                  "it, put a folder gnuplot/ with bin/%s into the repo root "
+                  "(packaging/README.md)." % program)
+
+
 # --- collect -----------------------------------------------------------------
 
 def _copy(source, target_root, folder, rel):
@@ -543,10 +572,16 @@ def collect(top_level, target_dir, *, extra=(), alone=(), gnuplot_dir=None,
         entry.kept = ["gnuplot/" + rel
                       for rel in gnuplot_license_files(gnuplot_dir)]
         entry.libraries = ["gnuplot/"]
+        # a library of the folder that PyInstaller also puts beside the
+        # programs (a dependency of gnuplot.exe found next to it) is gnuplot's
+        entry.paths = {os.path.normcase(os.path.realpath(os.path.join(folder, name)))
+                       for folder, _dirs, files in os.walk(gnuplot_dir)
+                       for name in files}
         if entry.kept:
-            entry.note = ("the unchanged official binary with its libraries "
-                          "in the folder gnuplot/; their licence files stay "
-                          "there")
+            entry.note = ("the folder gnuplot/ as it was bundled (the program "
+                          "unchanged); the licence files in it stay there, "
+                          "libraries it takes from the build system are "
+                          "listed below with their packages")
         else:
             entry.note = "no licence file found in the bundled folder gnuplot/"
             warn("the bundled gnuplot folder %s holds no licence file "
@@ -956,6 +991,11 @@ def collect_binaries(binaries, target_dir, entries, *, programs=(),
         for p in entry.paths:
             by_path.setdefault(os.path.normcase(p), entry)
     by_name = {normalize(e.name): e for e in entries}
+    # a component listed as a whole folder ("gnuplot/") holds every file in
+    # it - PyInstaller takes the programs and libraries of a bundled gnuplot
+    # folder as binaries, too (A056)
+    folders = tuple(lib for e in entries for lib in e.libraries
+                    if lib.endswith("/"))
     groups, packages = {}, {}
 
     def group(name, licence, note):
@@ -968,6 +1008,8 @@ def collect_binaries(binaries, target_dir, entries, *, programs=(),
         if kind == "SYMLINK":
             continue
         rel = dest.replace("\\", "/")
+        if rel.startswith(folders):
+            continue
         real = os.path.normcase(os.path.realpath(source))
         base = os.path.basename(real)
         entry = by_path.get(real)
@@ -1178,6 +1220,11 @@ def write_readme(path, entries):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args and args[0] == "--gnuplot" and len(args) <= 2:
+        # the build scripts: is gnuplot bundled? (A056; the repo root by default)
+        root = args[1] if len(args) == 2 else os.path.dirname(HERE)
+        print(gnuplot_to_bundle(root)[1])
+        return 0
     if len(args) == 2 and args[0] == "--check":
         # after a build: python packaging/collect_licenses.py --check dist/plotSPE
         missing = check_bundle(args[1])
@@ -1197,7 +1244,8 @@ def main(argv=None):
     if len(args) < 2 or args[0].startswith("-"):
         # a look without building: python packaging/collect_licenses.py OUT NAME...
         print("usage: collect_licenses.py OUT_DIR DISTRIBUTION...\n"
-              "       collect_licenses.py --check PROGRAM_FOLDER", file=sys.stderr)
+              "       collect_licenses.py --check PROGRAM_FOLDER\n"
+              "       collect_licenses.py --gnuplot [REPO_ROOT]", file=sys.stderr)
         return 2
     for e in collect(args[1:], args[0]):
         print("%-28s %-12s %s (%d files)" % (e.name, e.version, e.license,

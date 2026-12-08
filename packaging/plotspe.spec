@@ -32,10 +32,11 @@ What it does:
 - bundles the NucDB nuclide database, the package data ``nucdb/data/*.json``
   (A025, NUCDB-INTEGRATION 1.2) — in the built program ``NucDB().location``
   is ``…/nucdb/data`` with 4454 nuclides.
-- on Windows, if a ``gnuplot/`` folder (with bin/gnuplot.exe) exists at the repo
-  root at build time, it is bundled at gnuplot/ so the app finds it via
-  ``sys._MEIPASS`` (see core/gnuplot_backend.py). On Linux/macOS gnuplot is used
-  from PATH at runtime, so nothing is bundled.
+- gnuplot only when whoever builds asks for it (A056): a ``gnuplot/`` folder in
+  the repo root with the program (bin/gnuplot.exe on Windows, bin/gnuplot on
+  Linux/macOS) is bundled at gnuplot/, where the program looks first
+  (``sys._MEIPASS``, core/gnuplot_backend.py); without it the package
+  carries no gnuplot and the program uses an installed one.
 - Qt's own translations (qtbase_*.qm: OK, Cancel ... in German, A040) at the
   place PySide6 looks for them in the bundle.
 - an optional icon: packaging/icon.ico (Windows) or icon.icns (macOS).
@@ -90,18 +91,21 @@ except ImportError:
 # data, which PyInstaller only takes along when told
 datas += collect_data_files('nucdb')
 
-# bundle a local gnuplot/ folder if present (mainly for the Windows build)
-_gnuplot = os.path.join(ROOT, 'gnuplot')
-_bundles_gnuplot = os.path.isdir(_gnuplot)
-if _bundles_gnuplot:
-    datas.append((_gnuplot, 'gnuplot'))
-
 # the licence texts of everything bundled (A054): licenses/ beside LICENSE and
 # NOTICE, collected fresh for each build (packaging/collect_licenses.py)
 _cl_spec = importlib.util.spec_from_file_location(
     'collect_licenses', os.path.join(ROOT, 'packaging', 'collect_licenses.py'))
 collect_licenses = importlib.util.module_from_spec(_cl_spec)
 _cl_spec.loader.exec_module(collect_licenses)
+
+# gnuplot is not part of the package unless whoever builds puts a gnuplot/
+# folder with the program into the repo root (A056, collect_licenses.
+# gnuplot_to_bundle); it then goes along unchanged, at gnuplot/
+_gnuplot, _gnuplot_note = collect_licenses.gnuplot_to_bundle(ROOT)
+_bundles_gnuplot = _gnuplot is not None
+print(_gnuplot_note)
+if _bundles_gnuplot:
+    datas.append((_gnuplot, 'gnuplot'))
 
 _bundled = ['PySide6', 'numpy', 'openpyxl', 'nucdb']   # + their dependencies
 if importlib.util.find_spec('matplotlib') is not None:

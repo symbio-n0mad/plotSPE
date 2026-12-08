@@ -563,6 +563,9 @@ def build_plot_series(state):
             "color": row.color,
             "linestyle": _MPL_LINESTYLES.get(row.line_style, "-"),
             "label": row.label or os.path.basename(filenm),
+            # the spectrum's own legend title, as gnuplot has it (empty:
+            # no legend entry) — the matplotlib preview shows these (A058)
+            "title": row.label or "",
             "rois": rois,
             "y_axis": 2 if row.y_axis == 2 else 1,
             "show_roi": row.show_roi is not False,   # the row's ROI switch (A030)

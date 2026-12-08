@@ -1,4 +1,4 @@
-# plotSPE – Python-Abhängigkeiten (zusätzlich nötig: gnuplot im PATH)
+# plotSPE – Python-Abhängigkeiten (gnuplot optional im PATH: Live-Vorschau, gnuplot-Engine)
 PySide6==6.11.1
 numpy
 openpyxl

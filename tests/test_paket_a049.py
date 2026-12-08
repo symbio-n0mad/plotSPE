@@ -8,9 +8,10 @@
 * gnuplot missing: the window starts with a note that does not block, the
   command line and the automation end a mode that needs gnuplot with a
   clear message and an exit code other than 0 — no traceback, nothing
-  written; other modes are not affected.
-* ``plotspe --selftest``: green here, exit 1 with a "FEHLT" line when
-  gnuplot is missing.
+  written; other modes are not affected. Since A057 this holds only where
+  matplotlib is missing too (else it draws instead).
+* ``plotspe --selftest``: green here; a missing gnuplot is a "HINWEIS"
+  line, not missing, as long as matplotlib can plot (A056).
 * The build spec: a second executable ``plotspe-cli`` with a console in
   the same onedir bundle, Qt's translations taken along.
 
@@ -236,9 +237,13 @@ def test_an_installed_gnuplot_is_no_problem():
 
 def test_the_window_starts_with_a_note_that_does_not_block(
         make_win, qapp, monkeypatch, no_gnuplot):
+    # A057: the box only where nothing can plot — without matplotlib too
+    # (with matplotlib it draws instead: tests/test_ohne_gnuplot_a057.py)
     from PySide6.QtCore import QTimer, Qt
     from PySide6.QtWidgets import QApplication
+    from plotspe.core import mpl_backend
     from plotspe.gui_modern import app as app_module
+    monkeypatch.setattr(mpl_backend, "matplotlib_available", lambda: False)
     made = []
     monkeypatch.setattr(app_module, "build_app",
                         lambda argv=None: made.append(make_win()) or made[-1])
@@ -271,10 +276,22 @@ def _mini(folder):
     shutil.copy2(os.path.join(FIXTURES, "mini.spe"), str(folder / "a.spe"))
 
 
+def _no_matplotlib(tmp_path):
+    """A folder for the front of PYTHONPATH whose ``matplotlib`` cannot be
+    imported — a subprocess then has neither gnuplot (PATH="") nor
+    matplotlib (A057: with matplotlib it would plot instead)."""
+    folder = tmp_path / "ohne-mpl"
+    (folder / "matplotlib").mkdir(parents=True)
+    (folder / "matplotlib" / "__init__.py").write_text(
+        "raise ImportError('no matplotlib here')\n", encoding="utf-8")
+    return str(folder) + os.pathsep + REPO
+
+
 def test_the_command_line_ends_plot_with_a_clear_message(tmp_path):
     _mini(tmp_path)
     proc = _run(["-m", "plotspe", "plot", "a.spe", "--format", "pdf"],
-                _env(tmp_path, PATH=""), tmp_path)
+                _env(tmp_path, PATH="", PYTHONPATH=_no_matplotlib(tmp_path)),
+                tmp_path)
     assert proc.returncode == cli.EXIT_ERROR
     assert "gnuplot could not be started" in proc.stderr
     assert str(gnuplot_backend.install_hint()) in proc.stderr   # what to do
@@ -291,7 +308,7 @@ def test_the_command_line_needs_no_gnuplot_for_other_commands(tmp_path):
     assert any(n.endswith(".csv") for n in os.listdir(str(tmp_path)))
 
 
-def _automation_run(tmp_path, mode):
+def _automation_run(tmp_path, mode, **env):
     _mini(tmp_path)
     cfg = tmp_path / "cfg" / "plotConfig.json"
     cfg.parent.mkdir()
@@ -299,11 +316,13 @@ def _automation_run(tmp_path, mode):
         P.EXTRA_CONFIG[0], automation_var=mode, outputradio="pdf")]}),
         encoding="utf-8")
     return _run([os.path.join(REPO, "plotSPE.py"), str(tmp_path / "a.spe")],
-                _env(tmp_path, PATH="", PLOTSPE_CONFIG=str(cfg)), tmp_path)
+                _env(tmp_path, PATH="", PLOTSPE_CONFIG=str(cfg), **env),
+                tmp_path)
 
 
 def test_the_automation_ends_auto_plot_with_a_clear_message(tmp_path):
-    proc = _automation_run(tmp_path, "Auto plot")
+    proc = _automation_run(tmp_path, "Auto plot",
+                           PYTHONPATH=_no_matplotlib(tmp_path))
     assert proc.returncode == 1
     assert "gnuplot could not be started" in proc.stdout
     assert str(gnuplot_backend.install_hint()) in proc.stdout
@@ -323,7 +342,13 @@ def test_only_auto_plot_with_gnuplot_needs_it(no_gnuplot):
     def state(**settings):
         return GuiState(rows=[SpectrumRow(file_path="a.spe")],
                         settings=dict(P.EXTRA_CONFIG[0], **settings))
-    assert automation.gnuplot_problem(state(), "Auto plot") is not None
+    # A057: matplotlib stands in for the missing gnuplot ...
+    assert automation.gnuplot_problem(state(), "Auto plot") is None
+    # ... so only without matplotlib too is it a problem
+    from plotspe.core import mpl_backend
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(mpl_backend, "matplotlib_available", lambda: False)
+        assert automation.gnuplot_problem(state(), "Auto plot") is not None
     assert automation.gnuplot_problem(state(outputradio="pgf"),
                                       "Auto plot") is None
     assert automation.gnuplot_problem(state(plot_engine="matplotlib"),
@@ -360,21 +385,46 @@ def test_the_selftest_is_green_here(tmp_path):
     assert seconds < 30
 
 
-def test_the_selftest_says_fehlt_without_gnuplot(tmp_path):
+def test_the_selftest_notes_a_missing_gnuplot(tmp_path):
+    # gnuplot is optional (A056): without it the self-test stays green and
+    # says so in a note, with how to install it
     proc, _seconds = _selftest(tmp_path, "--lang", "de", PATH="")
-    assert proc.returncode == 1
+    assert proc.returncode == 0, proc.stdout
     lines = proc.stdout.splitlines()
     gnuplot = [line for line in lines if " gnuplot " in line[:24]]
-    assert len(gnuplot) == 1 and gnuplot[0].startswith("FEHLT gnuplot nicht")
-    assert [line.split()[0] for line in lines[1:-1]].count("FEHLT") == 1
+    assert len(gnuplot) == 1
+    assert gnuplot[0].startswith("HINWEIS gnuplot nicht gefunden (optional")
+    assert "matplotlib" in gnuplot[0]
     assert "Installieren Sie gnuplot" in gnuplot[0]
+    assert "FEHLT" not in proc.stdout
     assert "Traceback" not in proc.stdout + proc.stderr
-    assert lines[-1] == "Ergebnis: 1 × FEHLT"
+    assert lines[-1] == "Ergebnis: alles OK"
 
 
-def test_the_gnuplot_check_follows_gnuplot(no_gnuplot):
+def test_the_gnuplot_check_follows_gnuplot(no_gnuplot, monkeypatch):
+    from plotspe.core import mpl_backend
     ok, text = selftest.check_gnuplot()
-    assert not ok and "gnuplot could not be started" in text
+    assert ok is None and "gnuplot could not be started" in text
+    assert "optional" in text
+    # without matplotlib either nothing can plot: then gnuplot is missing
+    monkeypatch.setattr(mpl_backend, "matplotlib_available", lambda: False)
+    ok, text = selftest.check_gnuplot()
+    assert ok is False and "gnuplot not usable" in text
+
+
+def test_a_note_does_not_count_as_missing():
+    def good():
+        return True, "fine"
+
+    def optional():
+        return None, "not there, optional"
+    out = io.StringIO()
+    i18n.set_language("en")
+    assert selftest.run(out, checks=(good, optional)) == 0
+    lines = out.getvalue().splitlines()
+    assert lines[1] == "OK      fine"
+    assert lines[2] == "NOTE    not there, optional"
+    assert lines[-1] == "Result: everything OK"
 
 
 def test_a_failing_check_is_missing_and_the_exit_code_one():
@@ -413,8 +463,8 @@ def test_the_module_list_covers_the_program():
 def test_the_launcher_runs_the_selftest_too(tmp_path):
     proc = _run([os.path.join(REPO, "plotSPE.py"), "--selftest"],
                 _env(tmp_path, PATH=""), tmp_path, timeout=60)
-    assert proc.returncode == 1                       # gnuplot is missing
-    assert "MISSING gnuplot not usable" in proc.stdout
+    assert proc.returncode == 0                       # gnuplot is optional
+    assert "NOTE    gnuplot not found (optional" in proc.stdout
     assert "Traceback" not in proc.stderr
 
 

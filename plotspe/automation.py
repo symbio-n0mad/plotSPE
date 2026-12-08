@@ -154,8 +154,9 @@ def _run_plot(state):
     command list. pdf/png terminals write the output file; an interactive
     terminal keeps the window open until it is closed.
 
-    With the matplotlib engine selected (or a PGF output target, which only
-    matplotlib can make) the plot is rendered to ``<outputname>.<ext>`` via the
+    With the matplotlib engine selected — or standing in for a missing
+    gnuplot (A057, said on the console) — or a PGF output target, which only
+    matplotlib can make, the plot is rendered to ``<outputname>.<ext>`` via the
     matplotlib backend instead.
 
     Without a screen (:func:`~plotspe.core.gnuplot_backend.screen_available`,
@@ -168,25 +169,36 @@ def _run_plot(state):
     files = state.enabled_filenames()
     if not files:
         return False
+    from plotspe.core import plot_engine
     target = state.get("outputradio")
+    # matplotlib also where it stands in for a missing gnuplot (A057)
+    engine = plot_engine.effective(state.settings)
     no_screen = False
     if (target == "interactive window"
-            and state.get("plot_engine", "gnuplot") != "matplotlib"
+            and engine != plot_engine.MATPLOTLIB
             and not screen_available()):
         no_screen = True
         state = state.copy()        # the caller's state keeps its target
         state.set("outputradio", NO_SCREEN_TARGET)
         target = NO_SCREEN_TARGET
         print(tr("msg.console.plot_no_screen"))
-    if target == "pgf" or state.get("plot_engine", "gnuplot") == "matplotlib":
+    if target == "pgf" or engine == plot_engine.MATPLOTLIB:
         from plotspe.core import mpl_backend
         from plotspe.core.fsutil import ensure_unique_filename
         if not mpl_backend.matplotlib_available():
             print(tr("msg.console.plot_no_mpl"))
             return False
+        if plot_engine.stands_in(state.settings):
+            print(tr("msg.console.gnuplot_stand_in"))
         ext = {"pgf": ".pgf", "pdf": ".pdf", "png": ".png"}.get(target, ".png")
         path = ensure_unique_filename((state.get("outputname") or "Output") + ext)
-        mpl_backend.save(driver.build_plot_series(state), state.settings, path)
+        # no LaTeX here: the text without it, the setting stays (A058)
+        missing = plot_engine.latex_missing(state.settings, ext)
+        if missing:
+            print(tr({"latex": "msg.console.no_latex",
+                      "dvipng": "msg.console.no_dvipng"}[missing]))
+        mpl_backend.save(driver.build_plot_series(state),
+                         plot_engine.mpl_settings(state.settings, ext), path)
         print(tr("msg.console.plot_wrote") % path)
         return True
     cols = driver.build_data_columns(state, files)
@@ -644,11 +656,14 @@ def gnuplot_problem(state, mode):
     that says how to install it), or None (A049). Only "Auto plot" with
     the gnuplot engine needs gnuplot; a PGF file or the matplotlib engine
     do not, nor does any other mode (the gp export only writes the
-    script)."""
+    script). Where matplotlib stands in for a missing gnuplot (A057:
+    gnuplot chosen, matplotlib installed) nothing is missing either — so
+    this only stops "Auto plot" when neither engine is there."""
     if mode != "Auto plot":
         return None
+    from plotspe.core import plot_engine
     if (state.get("outputradio") == "pgf"
-            or state.get("plot_engine", "gnuplot") == "matplotlib"):
+            or plot_engine.effective(state.settings) == plot_engine.MATPLOTLIB):
         return None
     from plotspe.core import gnuplot_backend
     return gnuplot_backend.missing_gnuplot()
