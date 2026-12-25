@@ -1,0 +1,33 @@
+$SPEC_ID:
+mini3
+$SPEC_REM:
+DET# 3
+$DATE_MEA:
+03/03/2024 06:00:00
+$MEAS_TIM:
+50 100
+$DATA:
+0 7
+       2
+       1
+       1
+       1
+       1
+       1
+       1
+       1
+$ROI:
+1
+1 2
+$PRESETS:
+Live Time
+50
+0
+$ENER_FIT:
+0.0 1.0
+$MCA_CAL:
+3
+0.0 1.0 0.0
+$SHAPE_CAL:
+3
+1.0 0.0 0.0

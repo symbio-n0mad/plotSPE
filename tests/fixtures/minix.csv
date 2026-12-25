@@ -1,0 +1,10 @@
+#tests/fixtures/mini.spe, live time: 100, efficiency: 2, calibration: ['3\n', '0.0 1.0 0.0\n']
+#Channel Energy Counts Counts(efficiency-corrected) Countrate(efficiency-corrected)
+0 0.0 1 0.5 0.005
+1 1.0 2 1.0 0.01
+2 2.0 3 1.5 0.015
+3 3.0 4 2.0 0.02
+4 4.0 5 2.5 0.025
+5 5.0 6 3.0 0.03
+6 6.0 7 3.5 0.035
+7 7.0 8 4.0 0.04

@@ -1,0 +1,7 @@
+# plotSPE – Pakete zum Bauen des Handbuchs (docs/handbuch, A035):
+#   python -m pip install -r requirements-docs.txt
+#   python docs/handbuch/bauen.py
+# Fürs Programm selbst nicht nötig (requirements.txt).
+sphinx>=9.2
+myst-parser>=5.2
+sphinx-mathjax-offline==0.0.2   # MathJax lokal (offline), keine Netzzugriffe im HTML

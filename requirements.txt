@@ -1,0 +1,14 @@
+# plotSPE – Python-Abhängigkeiten (gnuplot optional im PATH: Live-Vorschau, gnuplot-Engine)
+PySide6==6.11.1
+numpy
+openpyxl
+# NucDB (Nukliddaten, A025/A046/A061/A063): fest auf das Release-Tag v1.7.1 (braucht git).
+# Mindestversion 1.7.1: gegen dieses Release ist plotSPE geprueft. Die Tags bis
+# v1.4.0 enthalten noch Daten, die nicht weitergegeben werden duerfen; ab
+# 1.5 kommen Linien aus ENSDF, Halbwertszeiten aus NUBASE2020. Wer schon ein
+# aelteres nucdb hat: nach dem Pull  pip install -r requirements.txt
+# Gleiche Zeile in pyproject.toml.
+# Wer an NucDB selbst entwickelt: danach  pip install -e /pfad/zu/nc-database-editor
+nucdb @ git+https://github.com/symbio-n0mad/NucDB.git@v1.7.1
+matplotlib   # optional: matplotlib-Engine / PGF-Export
+pytest       # nur für die Tests

@@ -1,0 +1,33 @@
+$SPEC_ID:
+mini
+$SPEC_REM:
+DET# 1 (summed spectrum)
+$DATE_MEA:
+01/01/2024 00:00:00
+$MEAS_TIM:
+300 330
+$DATA:
+0 7
+       9
+       9
+       9
+       9
+       9
+       9
+       9
+       9
+$ROI:
+1
+2 6
+$PRESETS:
+Live Time
+300
+0
+$ENER_FIT:
+0.0 1.0
+$MCA_CAL:
+3
+0.0 1.0 0.0
+$SHAPE_CAL:
+3
+1.0 0.0 0.0

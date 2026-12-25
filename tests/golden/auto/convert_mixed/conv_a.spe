@@ -1,0 +1,34 @@
+$SPEC_ID:
+mini
+$SPEC_REM:
+DET# 1
+DETDESC#
+AP# plotSPE chn import
+$DATE_MEA:
+01/01/2024 00:00:00
+$MEAS_TIM:
+100 110
+$DATA:
+0 7
+       1
+       2
+       3
+       4
+       5
+       6
+       7
+       8
+$ROI:
+0
+$PRESETS:
+None
+0
+0
+$ENER_FIT:
+0 1
+$MCA_CAL:
+3
+0 1 0 keV
+$SHAPE_CAL:
+3
+1 0 0
